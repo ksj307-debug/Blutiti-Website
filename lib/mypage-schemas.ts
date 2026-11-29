@@ -49,7 +49,9 @@ export const responseSchema = z.discriminatedUnion("type", [
     // 1번(retouch_files)은 패키지 예약만 필수 → 화면에서 확인 (가성비 고객은 빈 문자열로 보낼 수 있음). 예전: 모두 필수(min 1)
     // 예전 형식 { cuts: "12, 35, 48" } 은 새로 받지 않음 (DB 에 저장된 예전 답변은 그대로, 화면에서 '이전 답변'으로 표시)
     content: z.strictObject({
-      retouch_files: z.string().trim(), // 1) [패키지] 보정·인화할 사진 파일명 (기본 2장)
+      retouch_files: z.string().trim(), // 1) [패키지] 보정·인화할 사진 파일명 (기본 2장). 2026-11-29부터 한 줄에 파일명 하나(줄바꿈으로 이어 붙임)
+      // 1번을 사진 한 장 = 한 칸으로 받은 목록 (2026-11-29 추가. 예전 답변에는 없음). 칸 수 상한 50
+      retouch_file_list: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
       review_event_files: z.string().trim().optional(), // 2) 무료보정 이벤트(네이버 리뷰) 파일명
       sns_consent: z.boolean(), // 3) 무료 고화질 원본 이벤트: SNS 활용 동의
       option_files: z.string().trim().optional(), // 4) 추가 옵션명 + 파일명

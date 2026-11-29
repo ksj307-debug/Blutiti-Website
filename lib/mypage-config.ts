@@ -35,20 +35,26 @@ export const REVIEW_TEXT = {
   revision: "수정은 1회까지 가능합니다. 수정 사항을 적은 후 제출해 주세요.",
 } as const;
 export type SelectQuestion =
-  | { key: "retouch_files" | "review_event_files"; kind: "line"; title: string; desc?: string; required?: boolean; placeholder?: string }
+  | { key: "review_event_files"; kind: "line"; title: string; desc?: string; placeholder?: string }
+  /** files: 사진 한 장 = 한 칸. 처음 칸 수 = minRows, [추가하기]로 칸을 늘림 (2026-11-29, 예전 kind: line 한 칸) */
+  | { key: "retouch_files"; kind: "files"; title: string; desc?: string; required?: boolean; minRows: number; placeholder: string; addLabel: string }
   | { key: "option_files" | "lettering_request" | "retouch_request"; kind: "text"; title: string; desc?: string; placeholder?: string }
   | { key: "sns_consent"; kind: "check"; title: string; desc?: string; checkLabel: string };
 
 export const SELECT_QUESTIONS: readonly SelectQuestion[] = [
   {
     key: "retouch_files",
-    kind: "line",
+    // 예전: kind "line" 한 칸에 'IMG_0012, IMG_0035' → 쉼표 때문에 시트 숫자가 이상해져 사진 한 장 = 한 칸으로 (2026-11-29)
+    kind: "files",
+    minRows: 2, // 기본 2장
+    addLabel: "추가하기", // 추가 구매로 사진이 늘면 칸 추가
     // 패키지 예약(options 에 '패키지 셀프촬영')만 필수. 필수 표시(*)는 화면에 안 보임 (2026-11-20)
     required: true,
     // 예전 title: 보정 및 인화를 원하는 사진의 파일명을 알려주세요.(기본 2장) → [패키지 상품] → 지금
     title: "[패키지 셀프촬영을 선택하신 경우 (가성비 상품은 해당 없음)]",
     desc: "보정 및 인화를 원하는 사진의 파일명을 알려주세요.(기본 2장)",
-    placeholder: "예: IMG_0012, IMG_0035",
+    // 예전 placeholder: "예: IMG_0012, IMG_0035"
+    placeholder: "예: IMG_0012",
   },
   {
     key: "review_event_files",

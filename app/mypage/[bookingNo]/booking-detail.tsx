@@ -355,8 +355,20 @@ type FormProps<T> = { bookingNo: string; latest: Latest<T>; onSaved: (v: Latest<
  * - 예전 형식 { cuts } 답변은 지우거나 바꾸지 않고 위에 '이전 답변'으로 원문 표시 (폼은 빈 상태로 시작)
  * 예전(2026-11 첫 버전): '셀렉한 컷 파일명' 한 칸 → content.cuts
  * ------------------------------------------------------------------ */
-type SelectText = Exclude<keyof SelectContent, "sns_consent">;
-const SELECT_TEXT_KEYS: SelectText[] = ["retouch_files", "review_event_files", "option_files", "lettering_request", "retouch_request"];
+type SelectText = Exclude<keyof SelectContent, "sns_consent" | "retouch_files" | "retouch_file_list">;
+// 1번(retouch_files)은 사진 한 장 = 한 칸 목록으로 따로 관리 (2026-11-29). 예전: 여기 함께 있던 한 칸 입력
+const SELECT_TEXT_KEYS: SelectText[] = ["review_event_files", "option_files", "lettering_request", "retouch_request"];
+const FILES_Q = SELECT_QUESTIONS.find((q) => q.kind === "files");
+const FILES_MIN = FILES_Q?.kind === "files" ? FILES_Q.minRows : 2;
+/** 1번 칸 수 상한 (서버 zod 와 같음) */
+const FILES_MAX = 50;
+/** 이전 답변 → 칸 목록. 새 형식은 목록 그대로, 예전 '12, 35' 한 줄은 쉼표·줄바꿈으로 나눔. 최소 칸 수는 채움 */
+function initialFiles(prev: SelectContent | undefined): string[] {
+  const list = prev?.retouch_file_list?.length
+    ? prev.retouch_file_list
+    : (prev?.retouch_files ?? "").split(/[,\n]/).map((v) => v.trim()).filter(Boolean);
+  return [...list, ...Array<string>(Math.max(0, FILES_MIN - list.length)).fill("")];
+}
 const isNewSelect = (c: unknown): c is SelectContent => !!c && typeof c === "object" && "retouch_files" in c;
 const isLegacySelect = (c: unknown): c is LegacySelectContent => !!c && typeof c === "object" && "cuts" in c;
 
@@ -376,8 +388,8 @@ function SelectForm({
 }) {
   const prev = latest && isNewSelect(latest.content) ? (latest as Latest<SelectContent>) : null;
   const legacy = latest && isLegacySelect(latest.content) ? latest : null;
+  const [files, setFiles] = useState<string[]>(() => initialFiles(prev?.content));
   const [text, setText] = useState<Record<SelectText, string>>(() => ({
-    retouch_files: prev?.content.retouch_files ?? "",
     review_event_files: prev?.content.review_event_files ?? "",
     option_files: prev?.content.option_files ?? "",
     lettering_request: prev?.content.lettering_request ?? "",
@@ -385,7 +397,24 @@ function SelectForm({
   }));
   const [sns, setSns] = useState(prev?.content.sns_consent ?? false);
   const { status, submit, touch, setStatus } = useSubmit<SelectContent>(bookingNo, "select", onSaved, onExpired);
-  const used = SELECT_TEXT_KEYS.reduce((sum, k) => sum + text[k].trim().length, 0);
+  const fileList = files.map((v) => v.trim()).filter(Boolean);
+  const used = SELECT_TEXT_KEYS.reduce((sum, k) => sum + text[k].trim().length, 0) + fileList.join("").length;
+  const setFile = (i: number, v: string) => {
+    setFiles((f) => f.map((x, j) => (j === i ? v : x)));
+    touch();
+  };
+  /** [추가하기]: 빈 칸 하나 더 + 새 칸으로 포커스 */
+  const addFile = () => {
+    if (files.length >= FILES_MAX) return;
+    setFiles((f) => [...f, ""]);
+    touch();
+    setTimeout(() => document.getElementById(`${qid("retouch_files")}-${files.length}`)?.focus());
+  };
+  /** 기본 칸(2장) 다음에 늘린 칸만 뺄 수 있음 */
+  const removeFile = (i: number) => {
+    setFiles((f) => f.filter((_, j) => j !== i));
+    touch();
+  };
   const set = (k: SelectText, v: string) => {
     setText((t) => ({ ...t, [k]: v }));
     touch();
@@ -397,15 +426,17 @@ function SelectForm({
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (isPackage && !text.retouch_files.trim()) return setStatus({ kind: "error", message: "1번 질문은 꼭 적어 주세요" });
-        if (!sns && SELECT_TEXT_KEYS.every((k) => !text[k].trim())) {
+        if (isPackage && fileList.length === 0) return setStatus({ kind: "error", message: "1번 질문은 꼭 적어 주세요" });
+        if (!sns && fileList.length === 0 && SELECT_TEXT_KEYS.every((k) => !text[k].trim())) {
           return setStatus({ kind: "error", message: "적은 내용이 없어요. 한 가지 이상 적어 주세요" });
         }
         if (used > RESPONSE_MAX_CHARS) return setStatus({ kind: "error", message: "내용은 2,000자 이내로 적어 주세요" });
-        const content: SelectContent = { retouch_files: text.retouch_files.trim(), sns_consent: sns };
+        // retouch_files: 예전 화면·데이터와 맞추려고 파일명을 한 줄에 하나씩 이어 붙인 글도 함께 저장 (쉼표 없음)
+        const content: SelectContent = { retouch_files: fileList.join("\n"), sns_consent: sns };
+        if (fileList.length) content.retouch_file_list = fileList;
         for (const k of SELECT_TEXT_KEYS) {
           const v = text[k].trim();
-          if (k !== "retouch_files" && v) content[k] = v;
+          if (v) content[k] = v;
         }
         void submit(content);
       }}
@@ -443,13 +474,50 @@ function SelectForm({
                 />
                 <span>{q.checkLabel}</span>
               </label>
+            ) : q.kind === "files" ? (
+              // 사진 한 장 = 한 칸 (2026-11-29). 칸 이름: '1번째 사진 파일명' …
+              <div className="mp-files">
+                {files.map((v, fi) => (
+                  <div className="mp-file-row" key={fi}>
+                    <span className="mp-file-no num" aria-hidden="true">
+                      {fi + 1}
+                    </span>
+                    <input
+                      className="mp-input"
+                      id={`${qid(q.key)}-${fi}`}
+                      aria-label={`${fi + 1}번째 사진 파일명`}
+                      aria-describedby={q.desc ? `${qid(q.key)}-d` : undefined}
+                      aria-required={(q.required && isPackage && fi === 0) || undefined}
+                      inputMode="text"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder={q.placeholder}
+                      maxLength={200}
+                      value={v}
+                      onChange={(e) => setFile(fi, e.target.value)}
+                    />
+                    {fi >= q.minRows ? (
+                      <button className="mp-file-del" type="button" onClick={() => removeFile(fi)} aria-label={`${fi + 1}번째 칸 빼기`}>
+                        빼기
+                      </button>
+                    ) : (
+                      <span className="mp-file-del" aria-hidden="true" />
+                    )}
+                  </div>
+                ))}
+                {files.length < FILES_MAX && (
+                  <button className="btn-secondary mp-file-add" type="button" onClick={addFile}>
+                    + {q.addLabel}
+                  </button>
+                )}
+              </div>
             ) : q.kind === "line" ? (
               <input
                 className="mp-input"
                 id={qid(q.key)}
                 aria-labelledby={`${qid(q.key)}-t`}
                 aria-describedby={q.desc ? `${qid(q.key)}-d` : undefined}
-                aria-required={(q.required && isPackage) || undefined}
                 inputMode="text"
                 autoComplete="off"
                 placeholder={q.placeholder}

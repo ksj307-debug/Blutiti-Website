@@ -15,7 +15,10 @@ import { PHOTO_KEEP_DAYS } from "@/lib/mypage-config";
 export type Latest<T> = { content: T; created_at: string } | null;
 /** 셀렉 답변 (2026-11 질문 6개). 1번 retouch_files 만 필수 */
 export type SelectContent = {
+  /** 1번 파일명. 2026-11-29부터 한 줄에 하나 (예전 답변은 '12, 35'처럼 쉼표로 적은 한 줄) */
   retouch_files: string;
+  /** 1번을 사진 한 장 = 한 칸으로 받은 목록 (2026-11-29 추가) */
+  retouch_file_list?: string[];
   review_event_files?: string;
   sns_consent: boolean;
   option_files?: string;
