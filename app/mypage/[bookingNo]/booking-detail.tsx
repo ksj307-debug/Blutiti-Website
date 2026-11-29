@@ -29,7 +29,7 @@ import {
  * - 위: '← 목록으로' / 날짜·상품·옵션
  * - 진행 상태 7단계 (번호 + 이름) + 주석 '가성비 고객은 1, 2, 7만 제공'
  * - 사진 다운로드 (구글 드라이브 로고). 없으면 비활성 + 준비 중 안내 + 보관 기간
- * - 탭: [보정본 확인] / 셀렉(질문 6개) / 촬영 후 추가 구매 (코발트 = 열린 탭의 제출·완료 버튼 한 곳)
+ * - 탭: [보정본 확인] / 셀렉(질문 6개) / 추가 구매(예전: 촬영 후 추가 구매) (코발트 = 열린 탭의 제출·완료 버튼 한 곳)
  *   보정본 확인 탭은 진행상태가 '보정본 확인'일 때만 맨 왼쪽에 보이고 처음 열림 (2026-11-20)
  *   이때 사진 버튼 이름도 '보정본 다운로드' (링크는 같은 사진링크)
  *   문의 탭은 화면에서 뺌 (API·DB 의 inquiry 타입과 기존 문의 데이터는 그대로, InquiryForm 코드 보관)
@@ -37,7 +37,7 @@ import {
 type TabId = "review" | Exclude<ResponseType, "inquiry" | "approve" | "revision">;
 const TABS: { id: TabId; label: string }[] = [
   { id: "select", label: "셀렉" },
-  { id: "order", label: "촬영 후 추가 구매" }, // 예전 이름: 추가 주문 (저장 type 'order' 그대로)
+  { id: "order", label: "추가 구매" }, // 예전 이름: 추가 주문 → 촬영 후 추가 구매 → 2026-11-29 추가 구매 (저장 type 'order' 그대로)
   // 예전: { id: "inquiry", label: "문의" } → 2026-11 화면에서 뺌
 ];
 /** 진행상태가 '보정본 확인'일 때만 맨 앞에 붙는 탭 */
@@ -111,7 +111,7 @@ function Detail({ booking: b, onExpired }: { booking: Booking; onExpired: () => 
           label={isReview ? "보정본 다운로드" : "사진 다운로드"}
         />
 
-        <section className="mp-block" aria-label={isReview ? "보정본 확인·셀렉·촬영 후 추가 구매" : "셀렉·촬영 후 추가 구매"}>
+        <section className="mp-block" aria-label={isReview ? "보정본 확인·셀렉·추가 구매" : "셀렉·추가 구매"}>
           <div className="mp-tabs" role="tablist" aria-label="보내실 내용">
             {tabs.map((t) => (
               <button

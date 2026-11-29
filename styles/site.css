@@ -790,8 +790,9 @@ html[data-menu-open] .float-stack > * { pointer-events: none; }
 
 /* 셀렉 / 추가 주문 / 문의 탭: 선택 탭은 ink 밑줄 (코발트는 제출 버튼 한 곳) */
 /* 탭 2개(셀렉·추가 주문)를 반반으로. 예전: 3칸(문의 포함) */
-.mp-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
-.mp-tab { min-height: 48px; padding: 0 var(--space-2); border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-muted); font: 400 15px/20px var(--font-sans); cursor: pointer; word-break: keep-all; }
+/* 탭은 개수와 상관없이 한 줄 (2026-11-29. 예전: 2열 고정이라 보정본 확인 탭이 생기면 두 줄) */
+.mp-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.mp-tab { min-height: 48px; padding: 0 var(--space-2); border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-muted); font: 400 15px/20px var(--font-sans); cursor: pointer; word-break: keep-all; white-space: nowrap; }
 .mp-tab[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
 .mp-tab:hover { color: var(--ink); }
 .mp-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
