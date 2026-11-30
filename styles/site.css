@@ -778,6 +778,8 @@ html[data-menu-open] .float-stack > * { pointer-events: none; }
 /* 단계 이름 앞 번호 (1 촬영 완료 ~ 7 완료) */
 .mp-step-no { font-family: var(--font-mono); }
 .mp-step-label { font-size: 13px; line-height: 18px; color: var(--ink-muted); word-break: keep-all; }
+/* '보정본 2차 전달': 5번 '보정본 확인' 옆 작은 '2차' (2026-11-30, 목록 행 상태에도 사용) */
+.mp-step-sub { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--ink-muted); }
 .mp-steps .is-done .mp-dot { background: var(--titi-navy); border-color: var(--titi-navy); color: var(--paper-100); }
 .mp-steps .is-done .mp-step-label { color: var(--ink); }
 /* 현재 단계: 네이비 테두리 + 하늘색 면 + 라벨 600 (코발트 아님) */
@@ -801,6 +803,9 @@ html[data-menu-open] .float-stack > * { pointer-events: none; }
 .mp-panel form { display: grid; }
 .mp-panel .field input { font-size: 16px; }
 .mp-prev { margin: 0 0 var(--space-4); padding: 10px 12px; background: var(--paper-200); color: var(--ink); font-size: 13px; line-height: 20px; }
+/* 보정본 확인 완료 안내 (제목 15px + 완료 시각 캡션) */
+.mp-done-title { margin: 0 0 2px; font-size: 15px; line-height: 24px; font-weight: 600; }
+.mp-prev .cap { margin: 0; }
 .mp-help { margin: 0; }
 .mp-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
 .mp-label-row label { font-size: 13px; font-weight: 600; }

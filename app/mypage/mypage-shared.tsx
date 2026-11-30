@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { PROGRESS_STAGES } from "@/lib/mypage-schemas";
+import { PROGRESS_STAGES, REVIEW_STAGE, SECOND_REVIEW_STAGE } from "@/lib/mypage-schemas";
 import { PHOTO_KEEP_DAYS } from "@/lib/mypage-config";
 
 /**
@@ -129,9 +129,10 @@ export const submittedAt = (iso: string) => {
   return `${p.m}월 ${p.d}일 ${p.hh}:${p.mm}`;
 };
 
-/** 진행 상태 7단계 중 몇 번째인지 (모르는 값이면 0 = 촬영 완료) */
+/** 진행 상태 7단계 중 몇 번째인지 (모르는 값이면 0 = 촬영 완료). '보정본 2차 전달'은 5번 '보정본 확인'과 같은 자리 (2026-11-30) */
 export function stageIndex(progress: string | null): number {
-  const i = PROGRESS_STAGES.indexOf((progress ?? "") as (typeof PROGRESS_STAGES)[number]);
+  const p = progress === SECOND_REVIEW_STAGE ? REVIEW_STAGE : (progress ?? "");
+  const i = PROGRESS_STAGES.indexOf(p as (typeof PROGRESS_STAGES)[number]);
   return i === -1 ? 0 : i;
 }
 

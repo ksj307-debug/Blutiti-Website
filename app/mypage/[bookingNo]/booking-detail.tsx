@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { PROGRESS_STAGES, RESPONSE_MAX_CHARS, REVIEW_STAGE, type ResponseType } from "@/lib/mypage-schemas";
+import {
+  AFTER_APPROVE_STAGE,
+  PROGRESS_STAGES,
+  RESPONSE_MAX_CHARS,
+  SECOND_REVIEW_STAGE,
+  isReviewStage,
+  type ResponseType,
+} from "@/lib/mypage-schemas";
 import { ORDER_ITEMS, ORDER_NOTICE, PHOTO_KEEP_DAYS, REVIEW_TEXT, SELECT_QUESTIONS, SELECT_SUBMIT_NOTE, won } from "@/lib/mypage-config";
 import { planKind, productLabel } from "@/lib/mypage-labels";
 import {
@@ -71,7 +78,11 @@ export function BookingDetail() {
 }
 
 function Detail({ booking: b, onExpired }: { booking: Booking; onExpired: () => void }) {
-  const isReview = b.progress === REVIEW_STAGE;
+  // 진행상태: 완료·수정 요청을 보내면 서버가 바꾼 값으로 화면도 바로 바꿈 (2026-11-30)
+  const [progress, setProgress] = useState(b.progress);
+  // 보정본 확인 탭: '보정본 확인'·'보정본 2차 전달' 단계, 또는 완료 직후('인화·발송' + 완료 기록)에도 보여 완료 안내를 남김
+  // 한 번 보이면 이 화면에서는 계속 보임 (완료·수정 요청 뒤에도 결과 확인). 예전: progress === '보정본 확인'일 때만
+  const [isReview] = useState(isReviewStage(b.progress) || (!!b.responses.approve && b.progress === AFTER_APPROVE_STAGE));
   const tabs = isReview ? [REVIEW_TAB, ...TABS] : TABS;
   const [tab, setTab] = useState<TabId>(isReview ? "review" : "select");
   const [responses, setResponses] = useState(b.responses);
@@ -99,7 +110,7 @@ function Detail({ booking: b, onExpired }: { booking: Booking; onExpired: () => 
 
         <section className="mp-block" aria-label="진행 상태">
           <p className="sub-h">진행 상태</p>
-          <Steps progress={b.progress} />
+          <Steps progress={progress} />
           {/* 예전: 가성비 고객은 1, 2, 7만 제공 → ※가성비 상품 이용 시 1·2·7 단계만 해당됩니다. (3~6단계 생략) */}
           <p className="cap muted mp-steps-note">※상품 선택 및 이벤트 참여에 따라 위 단계는 달라질 수 있습니다.</p>
         </section>
@@ -133,10 +144,17 @@ function Detail({ booking: b, onExpired }: { booking: Booking; onExpired: () => 
               <ReviewForm
                 key="review"
                 bookingNo={b.booking_no}
+                progress={progress}
                 approve={responses.approve ?? null}
                 revision={responses.revision ?? null}
-                onApproved={(v) => setResponses((r) => ({ ...r, approve: v }))}
-                onRevised={(v) => setResponses((r) => ({ ...r, revision: v }))}
+                onApproved={(v, next) => {
+                  setResponses((r) => ({ ...r, approve: v }));
+                  if (next) setProgress(next);
+                }}
+                onRevised={(v, next) => {
+                  setResponses((r) => ({ ...r, revision: v }));
+                  if (next) setProgress(next);
+                }}
                 onExpired={onExpired}
               />
             ) : tab === "select" ? (
@@ -253,6 +271,7 @@ function DriveLogo() {
  * ------------------------------------------------------------------ */
 function Steps({ progress }: { progress: string | null }) {
   const current = stageIndex(progress);
+  const second = progress === SECOND_REVIEW_STAGE;
   const listRef = useRef<HTMLOListElement>(null);
 
   // 모바일에서 현재 단계가 보이게 가로 스크롤 위치 맞춤 (페이지 세로 스크롤은 건드리지 않음)
@@ -264,7 +283,7 @@ function Steps({ progress }: { progress: string | null }) {
   }, [current]);
 
   return (
-    <ol ref={listRef} className="mp-steps" tabIndex={0} aria-label={`진행 상태: ${current + 1} ${PROGRESS_STAGES[current]}`}>
+    <ol ref={listRef} className="mp-steps" tabIndex={0} aria-label={`진행 상태: ${current + 1} ${PROGRESS_STAGES[current]}${second ? " 2차" : ""}`}>
       {PROGRESS_STAGES.map((s, i) => (
         <li
           key={s}
@@ -274,6 +293,8 @@ function Steps({ progress }: { progress: string | null }) {
           <span className="mp-dot" aria-hidden="true" />
           <span className="mp-step-label">
             <span className="mp-step-no num">{i + 1}</span> {s}
+            {/* '보정본 2차 전달'은 새 번호 없이 5번 옆에 작게 '2차' (2026-11-30) */}
+            {second && i === current && <span className="mp-step-sub">2차</span>}
           </span>
         </li>
       ))}
@@ -286,7 +307,13 @@ function Steps({ progress }: { progress: string | null }) {
  * ------------------------------------------------------------------ */
 type Status = { kind: "idle" } | { kind: "pending" } | { kind: "done" } | { kind: "error"; message: string };
 
-function useSubmit<T>(bookingNo: string, type: ResponseType, onSaved: (v: Latest<T>) => void, onExpired: () => void) {
+/** onSaved 두 번째 값: 서버가 바꾼 진행상태 (완료·수정 요청일 때만, 없으면 null) */
+function useSubmit<T>(
+  bookingNo: string,
+  type: ResponseType,
+  onSaved: (v: Latest<T>, progress?: string | null) => void,
+  onExpired: () => void,
+) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const submit = async (content: T) => {
     setStatus({ kind: "pending" });
@@ -298,8 +325,8 @@ function useSubmit<T>(bookingNo: string, type: ResponseType, onSaved: (v: Latest
       });
       if (res.status === 401) return onExpired();
       if (!res.ok) return setStatus({ kind: "error", message: await readError(res) });
-      const data = (await res.json()) as { created_at: string };
-      onSaved({ content, created_at: data.created_at });
+      const data = (await res.json()) as { created_at: string; progress?: string | null };
+      onSaved({ content, created_at: data.created_at }, data.progress ?? null);
       setStatus({ kind: "done" });
     } catch {
       setStatus({ kind: "error", message: FALLBACK_ERROR });
@@ -549,15 +576,17 @@ function SelectForm({
 }
 
 /* ------------------------------------------------------------------
- * 보정본 확인 (진행상태 '보정본 확인'일 때만 탭이 보임, 2026-11-20)
- * 1. 이상이 없으면 [완료] → responses type 'approve'
- * 2. 수정은 1회까지 → 내용 적고 [제출] → type 'revision'
+ * 보정본 확인 (진행상태 '보정본 확인'·'보정본 2차 전달'일 때 탭이 보임, 2026-11-20 / 2026-11-30)
+ * 1. 이상이 없으면 [완료] → 확인 창 → responses type 'approve' + 진행상태 '인화·발송'
+ * 2. 수정은 1회까지 → 내용 적고 [제출] → 확인 창 → type 'revision' + 진행상태 '보정 중'
+ * - 진행상태가 보정본 확인 단계가 아니면 [완료]는 비활성 (서버도 409)
  * - 완료 뒤에는 두 버튼 모두 숨기고 완료 시각만. 수정 요청을 이미 보냈으면 요청 내용만 보이고 다시 보낼 수 없음
  *   (서버도 같은 규칙으로 막음: app/api/mypage/responses)
  * - 코발트는 [완료] 한 곳, [제출]은 보조 버튼
  * ------------------------------------------------------------------ */
 function ReviewForm({
   bookingNo,
+  progress,
   approve,
   revision,
   onApproved,
@@ -565,12 +594,14 @@ function ReviewForm({
   onExpired,
 }: {
   bookingNo: string;
+  progress: string | null;
   approve: Latest<Record<string, never>>;
   revision: Latest<{ message: string }>;
-  onApproved: (v: Latest<Record<string, never>>) => void;
-  onRevised: (v: Latest<{ message: string }>) => void;
+  onApproved: (v: Latest<Record<string, never>>, progress?: string | null) => void;
+  onRevised: (v: Latest<{ message: string }>, progress?: string | null) => void;
   onExpired: () => void;
 }) {
+  const canAct = isReviewStage(progress);
   const [message, setMessage] = useState("");
   const ok = useSubmit<Record<string, never>>(bookingNo, "approve", onApproved, onExpired);
   const fix = useSubmit<{ message: string }>(bookingNo, "revision", onRevised, onExpired);
@@ -579,7 +610,11 @@ function ReviewForm({
   if (approve) {
     return (
       <div className="mp-review">
-        <p className="mp-prev cap">{submittedAt(approve.created_at)}에 보정본 확인을 완료했어요. 감사합니다.</p>
+        {/* 예전: '{시각}에 보정본 확인을 완료했어요. 감사합니다.' 한 줄 */}
+        <div className="mp-prev">
+          <p className="mp-done-title">보정본 확인을 완료했어요.</p>
+          <p className="cap muted">완료 시각 {submittedAt(approve.created_at)}</p>
+        </div>
         {revision && <RevisionSent revision={revision} />}
       </div>
     );
@@ -596,13 +631,20 @@ function ReviewForm({
           <button
             className="btn btn-primary mp-wide"
             type="button"
-            disabled={ok.status.kind === "pending"}
-            onClick={() => void ok.submit({})}
+            disabled={!canAct || ok.status.kind === "pending"}
+            onClick={() => {
+              if (!window.confirm("보정본을 확정할까요? 확정 후에는 수정 요청을 할 수 없어요.")) return;
+              void ok.submit({});
+            }}
           >
             {ok.status.kind === "pending" ? "보내는 중이에요" : "완료"}
           </button>
           <p className={ok.status.kind === "error" ? "err" : "cap muted"} role={ok.status.kind === "error" ? "alert" : "status"}>
-            {ok.status.kind === "error" ? ok.status.message : ""}
+            {ok.status.kind === "error"
+              ? ok.status.message
+              : canAct
+                ? ""
+                : "수정된 보정본이 준비되면 다시 확인할 수 있어요."}
           </p>
         </div>
       </section>
@@ -622,6 +664,7 @@ function ReviewForm({
               const v = message.trim();
               if (!v) return fix.setStatus({ kind: "error", message: "수정 사항을 적어 주세요" });
               if (v.length > RESPONSE_MAX_CHARS) return fix.setStatus({ kind: "error", message: "내용은 2,000자 이내로 적어 주세요" });
+              if (!window.confirm("수정 요청은 1회만 가능해요. 이 내용으로 제출할까요?")) return;
               void fix.submit({ message: v });
             }}
           >
@@ -656,7 +699,8 @@ function ReviewForm({
 function RevisionSent({ revision }: { revision: NonNullable<Latest<{ message: string }>> }) {
   return (
     <div className="mp-legacy">
-      <p className="cap muted">{submittedAt(revision.created_at)}에 수정 요청을 받았어요. 수정은 1회까지 가능해요.</p>
+      {/* 예전: '{시각}에 수정 요청을 받았어요. 수정은 1회까지 가능해요.' */}
+      <p className="cap muted">수정 요청을 받았어요 · 제출 시각 {submittedAt(revision.created_at)}</p>
       <p className="mp-legacy-text">{revision.content.message}</p>
     </div>
   );

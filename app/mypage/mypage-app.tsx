@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { PROGRESS_STAGES } from "@/lib/mypage-schemas";
+import { PROGRESS_STAGES, SECOND_REVIEW_STAGE } from "@/lib/mypage-schemas";
 import { productLabel } from "@/lib/mypage-labels";
 import { Head, LoginView, StatusView, stageIndex, useMypageBookings, visitDateShort, type Booking } from "./mypage-shared";
 
@@ -68,6 +68,8 @@ function ListView({ bookings, onLogout }: { bookings: Booking[]; onLogout: () =>
                     <span className="mp-row-product">{productLabel(b.product, b.options) || "상품 확인 중"}</span>
                     <span className={`mp-row-stage${stage === PROGRESS_STAGES.length - 1 ? " is-end" : ""}`}>
                       {stage + 1} {PROGRESS_STAGES[stage]}
+                      {/* '보정본 2차 전달'은 5 보정본 확인 + 작은 '2차' (2026-11-30) */}
+                      {b.progress === SECOND_REVIEW_STAGE && <span className="mp-step-sub">2차</span>}
                     </span>
                     <span className="mp-row-arrow" aria-hidden="true">
                       →

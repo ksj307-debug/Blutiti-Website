@@ -1,4 +1,4 @@
-import { loginSchema, normalizeEmail } from "@/lib/mypage-schemas";
+import { loginSchema, emailsInCell } from "@/lib/mypage-schemas";
 import { ipHash, setMypageSession } from "@/lib/mypage-session";
 import { MSG, fail, json, readJson } from "@/lib/mypage-http";
 import { logDbError, supabaseServer } from "@/lib/supabase-server";
@@ -51,7 +51,9 @@ export async function POST(request: Request) {
   // 취소된 예약만 제외. 오래된 예약(사진 다운로드 마감이 지난 예약)도 로그인·조회 가능 (기간 제한 없음)
   // (사진 링크는 /api/mypage/bookings 에서 빼고 보냄). 예전: 보관 기간이 지난 예약은 로그인 대상에서 제외
   const bookingNos = (found.data ?? [])
-    .filter((b) => normalizeEmail(b.email_files) === email)
+    // email_files('촬영파일 이메일(입력)' 열)만 비교. '이메일(예약자정보)'은 시간이 지나면 가려져서 쓰지 않음
+    // 한 칸에 여러 개('a@x.com / b@x.com')면 하나만 같아도 됨 (2026-11-30. 예전: normalizeEmail(b.email_files) === email)
+    .filter((b) => emailsInCell(b.email_files).includes(email))
     .filter((b) => !(b.naver_status ?? "").includes("취소"))
     .map((b) => b.booking_no as string);
 
