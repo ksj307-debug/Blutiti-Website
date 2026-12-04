@@ -1015,7 +1015,8 @@ body { padding-bottom: calc(var(--cta-bar-h) + env(safe-area-inset-bottom, 0px))
 .mp-photo-notes .mp-expired { color: var(--ink); font-weight: 600; }
 .mp-photo-notes .mp-expired:empty { display: none; }
 /* 링크 공유하기 (2026-12-04): 다운로드 버튼 아래 보조 버튼, 결과 안내는 주석 줄 아래 */
-.mp-share { margin-top: var(--space-2); }
+.mp-share { margin-top: var(--space-2); gap: 10px; }
+.mp-share-icon { flex: none; }
 .mp-share[disabled] { opacity: .4; cursor: not-allowed; }
 .mp-photo-notes .mp-share-msg { color: var(--ink); }
 .mp-photo-notes .mp-share-msg:empty { display: none; }

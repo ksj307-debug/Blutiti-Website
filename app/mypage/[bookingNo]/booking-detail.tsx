@@ -285,8 +285,21 @@ function ShareButton({ url, onResult }: { url: string | null; onResult: (msg: st
   };
   return (
     <button className="btn mp-wide mp-share" type="button" disabled={!url} onClick={() => void share()}>
+      <ShareIcon />
       링크 공유하기
     </button>
+  );
+}
+
+/** 공유 아이콘 (점 3개 + 선, 단색 1.5px 선, 18px. 드라이브 로고와 같은 크기·간격) */
+function ShareIcon() {
+  return (
+    <svg className="mp-share-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="18" cy="5.5" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="6" cy="12" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="18" cy="18.5" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M8.45 10.7 15.55 6.8M8.45 13.3l7.1 3.9" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
   );
 }
 
