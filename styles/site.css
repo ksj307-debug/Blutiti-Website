@@ -826,6 +826,7 @@ html[data-menu-open] .float-stack > * { pointer-events: none; }
   .mp-photo .mp-wide, .mp-submit .mp-wide { width: auto; min-width: 220px; justify-self: start; }
   .mp-photo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
   .mp-photo .cap { margin: 0; }
+  .mp-photo .mp-share { margin-top: 0; }
 }
 
 /* ============================================================
@@ -1013,6 +1014,11 @@ body { padding-bottom: calc(var(--cta-bar-h) + env(safe-area-inset-bottom, 0px))
 .mp-drive.is-off .mp-drive-logo { filter: grayscale(1); }
 .mp-photo-notes .mp-expired { color: var(--ink); font-weight: 600; }
 .mp-photo-notes .mp-expired:empty { display: none; }
+/* 링크 공유하기 (2026-12-04): 다운로드 버튼 아래 보조 버튼, 결과 안내는 주석 줄 아래 */
+.mp-share { margin-top: var(--space-2); }
+.mp-share[disabled] { opacity: .4; cursor: not-allowed; }
+.mp-photo-notes .mp-share-msg { color: var(--ink); }
+.mp-photo-notes .mp-share-msg:empty { display: none; }
 /* GALLERY 크게 보기: 이전·다음 화살표 (닫기 버튼과 같은 44px on-night 1px 테두리 원형) */
 .gal-nav { position: absolute; top: 50%; z-index: 50; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-round); border: 1px solid var(--on-night); background: color-mix(in srgb, var(--night) 40%, transparent); color: var(--on-night); cursor: pointer; transition: background .2s, color .2s; }
 .gal-nav:hover { background: var(--on-night); color: var(--night); }

@@ -203,6 +203,7 @@ function PhotoBlock({
   label: string;
 }) {
   const [tried, setTried] = useState(false);
+  const [shared, setShared] = useState("");
   const noteId = `${id}-photo`;
   return (
     <section className="mp-block mp-photo" aria-label="사진">
@@ -228,8 +229,14 @@ function PhotoBlock({
           {label}
         </button>
       )}
+      {/* 링크 공유 (2026-12-04): 사진 링크가 있고 기간 안일 때만 누를 수 있음 */}
+      <ShareButton url={downloadExpired ? null : photo} onResult={setShared} />
       <div id={noteId} className="mp-photo-notes">
         <p className="cap muted">※사진은 촬영일 기준 {PHOTO_KEEP_DAYS}일간 보관해요.</p>
+        {!downloadExpired && photo && <p className="cap muted">※링크를 받은 분은 누구나 사진을 볼 수 있어요.</p>}
+        <p className="cap mp-share-msg" role="status">
+          {shared}
+        </p>
         {!downloadExpired && !photo && <p className="cap muted">사진을 준비 중이에요.</p>}
         {downloadExpired && (
           <p className="cap mp-expired" role="status">
@@ -238,6 +245,48 @@ function PhotoBlock({
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * [링크 공유하기] (2026-12-04)
+ * - 휴대폰(터치 화면)이고 공유 창을 쓸 수 있으면: 기본 공유 창 (카카오톡·문자·링크 복사 등)
+ * - PC 등: 링크를 클립보드에 복사하고 '링크를 복사했어요.' 안내 (3초)
+ * - 공유 창을 닫으면(취소) 아무것도 하지 않음. 링크 값은 로그에 남기지 않음
+ */
+function ShareButton({ url, onResult }: { url: string | null; onResult: (msg: string) => void }) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  const say = (msg: string) => {
+    onResult(msg);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => onResult(""), 3000);
+  };
+  const share = async () => {
+    if (!url) return;
+    const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+    if (touch && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "블루티티 촬영 사진", url });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return; // 공유 창을 닫음
+        // 공유 창을 못 열면 아래 복사로
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      say("링크를 복사했어요.");
+    } catch {
+      say("링크를 복사하지 못했어요. 사진 다운로드 버튼을 길게 눌러 링크를 복사해 주세요.");
+    }
+  };
+  return (
+    <button className="btn mp-wide mp-share" type="button" disabled={!url} onClick={() => void share()}>
+      링크 공유하기
+    </button>
   );
 }
 
