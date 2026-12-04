@@ -1017,6 +1017,15 @@ body { padding-bottom: calc(var(--cta-bar-h) + env(safe-area-inset-bottom, 0px))
 /* 링크 공유하기 (2026-12-04): 다운로드 버튼 아래 보조 버튼, 결과 안내는 주석 줄 아래 */
 .mp-share { margin-top: var(--space-2); gap: 10px; }
 .mp-share-icon { flex: none; }
+/* 복사 완료: 버튼이 잉크색으로 채워지고(보조 버튼 hover 와 같은 반전) 글자가 살짝 떠오름 (2.5초 뒤 원래대로) */
+.mp-share { transition: background-color .25s, color .25s; }
+.mp-share-face { display: inline-flex; align-items: center; gap: 10px; }
+.mp-share-face.is-anim { animation: mp-share-in .28s ease-out; }
+.mp-share.is-copied, .mp-share.is-copied:hover { background: var(--ink); color: var(--paper-100); }
+@keyframes mp-share-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mp-share-face.is-anim { animation: none; } .mp-share { transition: none; } }
+/* 화면에서는 숨기고 화면 읽기 프로그램만 읽음 */
+.mp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .mp-share[disabled] { opacity: .4; cursor: not-allowed; }
 .mp-photo-notes .mp-share-msg { color: var(--ink); }
 .mp-photo-notes .mp-share-msg:empty { display: none; }

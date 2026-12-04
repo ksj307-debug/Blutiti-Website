@@ -234,7 +234,7 @@ function PhotoBlock({
       <div id={noteId} className="mp-photo-notes">
         <p className="cap muted">※사진은 촬영일 기준 {PHOTO_KEEP_DAYS}일간 보관해요.</p>
         {!downloadExpired && photo && <p className="cap muted">※링크를 받은 분은 누구나 사진을 볼 수 있어요.</p>}
-        <p className="cap mp-share-msg" role="status">
+        <p className={`cap mp-share-msg${shared === "링크를 복사했어요." ? " mp-sr" : ""}`} role="status">
           {shared}
         </p>
         {!downloadExpired && !photo && <p className="cap muted">사진을 준비 중이에요.</p>}
@@ -255,10 +255,18 @@ function PhotoBlock({
  * - 공유 창을 닫으면(취소) 아무것도 하지 않음. 링크 값은 로그에 남기지 않음
  */
 function ShareButton({ url, onResult }: { url: string | null; onResult: (msg: string) => void }) {
+  // 복사 성공: 버튼 자체가 2.5초 동안 '✓ 링크를 복사했어요'로 바뀜 (2026-12-04. 예전: 아래 주석 줄에 작은 글씨만)
+  const [copied, setCopied] = useState(false);
+  const [animate, setAnimate] = useState(false); // 처음 화면에서는 움직이지 않고, 복사한 뒤부터 바뀔 때만 효과
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
   const say = (msg: string) => {
     onResult(msg);
     if (timer.current) clearTimeout(timer.current);
@@ -278,16 +286,32 @@ function ShareButton({ url, onResult }: { url: string | null; onResult: (msg: st
     }
     try {
       await navigator.clipboard.writeText(url);
-      say("링크를 복사했어요.");
+      say("링크를 복사했어요."); // 화면 읽기 프로그램용 (화면에는 버튼이 바뀌어 보임)
+      setAnimate(true);
+      setCopied(true);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2500);
     } catch {
       say("링크를 복사하지 못했어요. 사진 다운로드 버튼을 길게 눌러 링크를 복사해 주세요.");
     }
   };
   return (
-    <button className="btn mp-wide mp-share" type="button" disabled={!url} onClick={() => void share()}>
-      <ShareIcon />
-      링크 공유하기
+    <button className={`btn mp-wide mp-share${copied ? " is-copied" : ""}`} type="button" disabled={!url} onClick={() => void share()}>
+      {/* key 가 바뀌면 내용이 살짝 떠오르며 바뀜 (CSS mp-share-in) */}
+      <span key={copied ? "done" : "idle"} className={`mp-share-face${animate ? " is-anim" : ""}`}>
+        {copied ? <CheckIcon /> : <ShareIcon />}
+        {copied ? "링크를 복사했어요" : "링크 공유하기"}
+      </span>
     </button>
+  );
+}
+
+/** 복사 완료 체크 (단색 1.5px 선, 18px) */
+function CheckIcon() {
+  return (
+    <svg className="mp-share-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 12.5 10 17.5 19 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
