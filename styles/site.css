@@ -1046,3 +1046,35 @@ body { padding-bottom: calc(var(--cta-bar-h) + env(safe-area-inset-bottom, 0px))
 .mp-review { display: grid; }
 .mp-review .mp-q .mp-submit { margin-top: var(--space-2); }
 .mp-review-submit { margin-top: var(--space-2); }
+
+/* FRANCHISE · 체인점 모집 (/franchise, 2026-12 프로토타입)
+ * 번호 칸 그리드: 모바일 1열(가로 헤어라인) / 태블릿 2열 / 데스크톱 fr-cols-3·4·5 */
+.fr-lead { max-width: 560px; margin: 0; }
+.fr-actions { display: flex; flex-wrap: wrap; gap: var(--space-3, 12px); }
+.fr-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--line); }
+.night .fr-grid, .night .fr-cell { border-color: color-mix(in srgb, var(--on-night) 22%, transparent); }
+.fr-cell { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-6) 0; border-bottom: 1px solid var(--line); }
+.fr-cell p { margin: 0; }
+.fr-desc { font-size: 15px; line-height: 24px; word-break: keep-all; }
+.night .fr-cell .index { color: var(--on-night-muted); }
+.fr-note { margin-top: var(--space-6); }
+.fr-cta { display: grid; gap: var(--space-4); justify-items: start; border-top: 1px solid var(--line); }
+.fr-cta .h-kr, .fr-cta .eyebrow { margin: 0; }
+@media (min-width: 721px) {
+  .fr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); }
+}
+@media (min-width: 1024px) {
+  .fr-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fr-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fr-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .fr-actions .btn { width: 100%; }
+}
+/* 헤더 오른쪽 FRANCHISE 텍스트 링크 (상단 메뉴 .nav a 와 같은 모양). 860px 이하는 숨기고 모바일 메뉴(drawer)에서 */
+.top-franchise { position: relative; margin-right: var(--space-4); font-family: var(--font-mono); font-size: 13px; line-height: 16px; letter-spacing: .1em; text-decoration: none; color: var(--ink); padding: 4px 0; border-bottom: 1px solid transparent; white-space: nowrap; transition: color .2s, border-color .2s; }
+.top-franchise::after { content: ""; position: absolute; inset: -14px -6px; }
+.top-franchise:hover { color: var(--titi-navy); }
+.top-franchise[aria-current="true"] { color: var(--titi-navy); border-bottom-color: var(--titi-navy); }
+@media (min-width: 861px) and (max-width: 1179px) { .top-franchise { letter-spacing: .03em; margin-right: var(--space-2); } }
+@media (max-width: 860px) { .top-franchise { display: none; } }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { BOOKING_HREF, MAIN_NAV, MYPAGE_HREF } from "@/lib/nav";
+import { BOOKING_HREF, FRANCHISE_HREF, MAIN_NAV, MYPAGE_HREF } from "@/lib/nav";
 
 /**
  * 상단 고정 헤더
@@ -46,6 +46,7 @@ export function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isMypage = pathname === "/mypage" || pathname.startsWith("/mypage/");
+  const isFranchise = pathname === FRANCHISE_HREF;
   const headerRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -174,6 +175,15 @@ export function Header() {
           ))}
         </nav>
         <div className="top-actions">
+          {/* 2026-12 추가: 체인점 모집 페이지 (섹션 메뉴가 아니라 별도 페이지라 오른쪽, My Page 왼쪽에 둠. 860px 이하는 모바일 메뉴에서) */}
+          <Link
+            className="top-franchise"
+            href={FRANCHISE_HREF}
+            aria-current={isFranchise ? "true" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            FRANCHISE
+          </Link>
           {/* 예전 '로그인'(예약 조회) 버튼: 2026-11 자체 예약 중단으로 화면에서 뺌
               <Link className="btn-secondary top-login" href={LOGIN_HREF}>로그인</Link> */}
           {/* 마이페이지: 모바일 = 사람 아이콘만(44px), PC(861px 이상) = 사람 아이콘 + 'My Page' 테두리 버튼
@@ -218,6 +228,10 @@ export function Header() {
         <div className="drawer-sep" role="separator" />
         {/* 예전 '카카오톡 문의 · 채널 블루티티'(KakaoChatButton className="drawer-kakao"):
             화면 아래 고정 바에 같은 버튼이 있어 2026-11 메뉴에서 뺌 */}
+        <Link href={FRANCHISE_HREF} aria-current={isFranchise ? "true" : undefined} onClick={() => setOpen(false)}>
+          <span>FRANCHISE</span>
+          <small>체인점 모집</small>
+        </Link>
         <Link href={MYPAGE_HREF} aria-current={isMypage ? "page" : undefined} onClick={() => setOpen(false)}>
           <span className="kr">My Page</span>
           <small>진행 상태·셀렉</small>

@@ -15,6 +15,8 @@ export const BOOKING_HREF = "/#booking";
 export const LOGIN_HREF = "/login";
 /** My Page (이름 + 휴대폰 뒷 4자리로 사진·진행 상태 확인) */
 export const MYPAGE_HREF = "/mypage";
+/** FRANCHISE · 체인점 모집 페이지 (2026-12 추가, 헤더 메뉴 맨 끝·모바일 메뉴·푸터에서 연결) */
+export const FRANCHISE_HREF = "/franchise";
 export const KAKAO_LABEL = "카카오톡 채널 '블루티티'";
 /** 카카오톡 채널 '블루티티' 프로필 ID (채널 홈 URL 의 _ 로 시작하는 값) */
 export const KAKAO_CHANNEL_ID = "_VexnFn";

@@ -66,6 +66,10 @@ export function Footer() {
           <p className="foot-policy">
             <Link href="/privacy">개인정보처리방침</Link>
           </p>
+          {/* 2026-12 추가: 체인점 모집 페이지 */}
+          <p>
+            <Link href="/franchise">체인점 모집 안내</Link>
+          </p>
           <p className="foot-copy">
             Copyright ⓒ <span className="foot-brand">BLUTITI SELFIE STUDIO</span> All Rights Reserved.
           </p>
