@@ -190,6 +190,12 @@ function Detail({ booking: b, onExpired }: { booking: Booking; onExpired: () => 
  * - 마감 지남: 비활성 모양 버튼(누를 수는 있음). 누르면 아래에 '파일 다운로드 기간이 지났어요.' (서버가 링크를 보내지 않음)
  * 예전: 마감 지나면 버튼 없이 '사진 보관 기간(30일)이 지나…' 문구 / 준비 중에 '사진 파일은 최대 30일 간 보관합니다.' 주석 → 위 주석으로 합침
  */
+/** 드라이브 폴더 링크에서 폴더 ID 꺼내기 (https://drive.google.com/drive/folders/<ID>?usp=...) */
+function driveFolderId(url: string | null): string | null {
+  const m = url?.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/);
+  return m ? m[1] : null;
+}
+
 function PhotoBlock({
   id,
   photo,
@@ -231,6 +237,12 @@ function PhotoBlock({
       )}
       {/* 링크 공유 (2026-12-04): 사진 링크가 있고 기간 안일 때만 누를 수 있음 */}
       <ShareButton url={downloadExpired ? null : photo} onResult={setShared} />
+      {/* 베스트 컷 월드컵 (베타, 2026-12): 사진 링크가 드라이브 폴더이고 기간 안일 때만 */}
+      {!downloadExpired && driveFolderId(photo) && (
+        <a className="btn mp-wide" href={`/select?f=${driveFolderId(photo)}`}>
+          베스트 컷 월드컵으로 고르기 <span className="badge">BETA</span>
+        </a>
+      )}
       <div id={noteId} className="mp-photo-notes">
         <p className="cap muted">※사진은 촬영일 기준 {PHOTO_KEEP_DAYS}일간 보관해요.</p>
         {!downloadExpired && photo && <p className="cap muted">※링크를 받은 분은 누구나 사진을 볼 수 있어요.</p>}
