@@ -85,7 +85,6 @@ label{display:block;font-weight:600;margin-bottom:6px}
 .mh .rn{font:italic 300 22px var(--f-display);color:var(--cobalt)}
 .arena{flex:1;display:grid;gap:6px;min-height:0;position:relative}
 .arena.n2{grid-template-columns:1fr 1fr}
-@media (orientation:portrait){.arena.n2{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
 .arena.n3,.arena.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 .shot{position:relative;overflow:hidden;background:var(--photo);min-height:0;animation:pop .28s ease-out both}
 .shot:nth-child(2){animation-delay:.04s}.shot:nth-child(3){animation-delay:.08s}.shot:nth-child(4){animation-delay:.12s}
@@ -104,9 +103,13 @@ label{display:block;font-weight:600;margin-bottom:6px}
 .shot.won img{animation:won .35s ease-out}
 .arena.decided .shot:not(.won){opacity:.35;transition:opacity .2s}
 @keyframes won{50%{transform:scale(1.03)}}
-.vsdot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:var(--cobalt);color:var(--on-cobalt);font:italic 300 24px/1 var(--f-display);display:grid;place-items:center;pointer-events:none}
+.vsdot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:var(--cobalt);color:var(--on-cobalt);font:italic 300 19px/1 var(--f-display);display:grid;place-items:center;pointer-events:none}
 .mf{display:flex;gap:6px;padding-top:8px}
-button.keepall{width:100%;margin-top:8px;min-height:48px;background:var(--paper);border-color:var(--navy);color:var(--navy);font-size:14px;letter-spacing:.02em}
+.prow{display:flex;gap:6px;margin-top:8px}
+.prow button{min-height:48px}
+.prow .pri:disabled{opacity:.45}
+@media (max-height:700px){#match .tip{padding:6px 10px;font-size:12px;line-height:16px}#match .mh{padding-bottom:6px}#match .prow button,#match .mf button{min-height:44px}}
+button.keepall{min-height:48px;background:var(--paper);border-color:var(--navy);color:var(--navy);font-size:14px;letter-spacing:.02em}
 button.keepall.on{background:var(--navy);color:var(--paper)}
 .menu{border-top:1px solid var(--ink);padding-top:16px;display:grid;gap:4px}
 .mrow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}
@@ -218,7 +221,7 @@ let S = null;            // 저장되는 진행 상태
 let P = {};              // id -> photo
 let demo = false, folderParam = '', ui = {tab: 'rec', zoomPick: null};
 const blank = () => ({v: 1, step: 'intro', folder: '', folderUrl: '', ids: [], need: {s: 2, f4: 0, f9: 0}, add: {},
-  groups: [], gi: 0, T: null, champs: [], keep: [], fin: null, ranking: [], slots: [], hist: [], form: {}});
+  groups: [], gi: 0, T: null, champs: [], keep: [], fin: null, ranking: [], slots: [], hist: [], form: {}, pre: null});
 const key = () => 'bt-select-' + (S.folder || 'none');
 function save() { try { localStorage.setItem(key(), JSON.stringify(S)); } catch (e) {} if (window.claude?.hot) {} }
 function load(folder) { try { const s = JSON.parse(localStorage.getItem('bt-select-' + folder)); if (s && s.v === 1) return s; } catch (e) {} return null; }
@@ -366,7 +369,7 @@ async function buildGroups(progress) {
 
 /* ============ 토너먼트 ============ */
 function newT(ids, opt = {}) { return {pool: shuffle(ids), idx: 0, win: [], round: 1, k2: !!opt.k2, out: {}, start: ids.length}; }
-const heatSize = T => (!T.k2 && T.pool.length > 8) ? 4 : 2;
+const heatSize = () => 2; // 본선은 항상 1대1
 function heat(T) { const k = heatSize(T); return T.pool.slice(T.idx, T.idx + k); }
 function roundName(T) {
   const n = T.pool.length;
@@ -375,15 +378,16 @@ function roundName(T) {
 }
 // 남은 탈락 수(진행률용)
 function heatsLeft(T) { return T.pool.length - T.idx + T.win.length - 1; }
-// 승자 처리, 우승자 반환
+// 승자 처리. 끝나면 우승자(모두 패스면 '') 반환, 계속이면 null
 function advance(T, winner, losers) {
-  T.win.push(winner); losers.forEach(l => T.out[l] = T.round);
   T.idx += heat(T).length || 1;
+  if (winner) T.win.push(winner);
+  losers.forEach(l => T.out[l] = T.round);
   while (true) {
     const h = heat(T);
     if (h.length === 1) { T.win.push(h[0]); T.idx += 1; continue; } // 부전승
     if (h.length === 0) {
-      if (T.win.length === 1) return T.win[0];
+      if (T.win.length <= 1) return T.win[0] || '';
       T.pool = shuffle(T.win); T.win = []; T.idx = 0; T.round++; continue;
     }
     return null;
@@ -396,52 +400,68 @@ function settle(T) { // 시작 시 부전승 정리
 
 /* ============ 진행 ============ */
 function snap() { const c = JSON.parse(JSON.stringify({...S, hist: []})); S.hist.push(c); if (S.hist.length > UNDO_MAX) S.hist.shift(); }
-function undo() { ui.keepAll = false; const h = S.hist.pop(); if (!h) return; const hist = S.hist; S = h; S.hist = hist; save(); render(); }
+function undo() { ui.keepAll = false; ui.sel = []; const h = S.hist.pop(); if (!h) return; const hist = S.hist; S = h; S.hist = hist; save(); render(); }
 function go(step) { S.step = step; save(); render(); scrollTo(0, 0); }
 function toast(html) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = html; layer.appendChild(d); setTimeout(() => d.remove(), 1300); }
 
-function startGroup() {
-  while (S.gi < S.groups.length && S.groups[S.gi].skip) S.gi++;
-  if (S.gi >= S.groups.length) return toFinal();
-  S.T = newT(S.groups[S.gi].ids);
-  const c = settle(S.T); if (c) return groupDone(c);
-  S.step = 'match'; save(); render();
+/* ---- 예선: 4장씩 보여주고 여러 장 선택 ---- */
+function chunk4(ids) { // 4장씩, 1장만 남지 않게
+  const out = []; let i = 0;
+  while (i < ids.length) { const r = ids.length - i, k = r === 5 ? 3 : Math.min(4, r); out.push(ids.slice(i, i + k)); i += k; }
+  return out;
 }
-function groupDone(champ) {
-  S.groups[S.gi].champ = champ; if (!S.champs.includes(champ)) S.champs.push(champ);
-  const n = S.gi + 1; S.gi++;
-  const left = S.groups.slice(S.gi).filter(g => !g.skip).length;
-  toast(left ? '<em>Group ' + n + '</em>1순위 결정' : '<em>Group stage</em>그룹전 완료');
-  startGroup();
+function startPre() {
+  const list = S.groups.flatMap((g, gi) => g.skip ? [] : chunk4(g.ids).map(ids => ({g: gi, ids})));
+  S.pre = {round: 1, list, i: 0, out: []}; S.champs = []; S.keep = []; S.fin = null; S.hist = []; ui.sel = [];
+  if (!list.length) return toFinal();
+  S.step = 'pre'; save(); render(); scrollTo(0, 0);
+}
+function preNext(sel) {
+  snap(); const R = S.pre, b = R.list[R.i];
+  R.out.push(...b.ids.filter(id => sel.includes(id)));
+  if (R.round > 1) b.ids.forEach(id => { if (!sel.includes(id) && !S.keep.includes(id)) S.keep.push(id); });
+  ui.sel = []; R.i++; step();
+}
+function skipGroup() {
+  snap(); const R = S.pre, g = R.list[R.i].g;
+  while (R.i < R.list.length && R.list[R.i].g === g) R.i++;
+  ui.sel = []; step();
+}
+function step() {
+  const R = S.pre;
+  if (R.i < R.list.length) { save(); render(); return; }
+  const out = R.out;
+  if (out.length > 16) { // 16장 이하가 될 때까지 예선 반복
+    const total_ = R.list.reduce((a, b) => a + b.ids.length, 0);
+    S.pre = {round: R.round + 1, list: chunk4(out).map(ids => ({g: -1, ids})), i: 0, out: []};
+    toast(R.round > 1 && out.length === total_ ? '<em>One more</em>16장 이하로 골라주세요' : '<em>Round ' + S.pre.round + '</em>' + out.length + '장 예선');
+    save(); render(); return;
+  }
+  S.champs = out.slice(); toFinal();
 }
 function pick(winner) {
   snap();
-  const T = S.step === 'final' ? S.fin : S.T, h = heat(T), losers = h.filter(x => x !== winner);
-  (ui.keepSet || []).forEach(id => { if (losers.includes(id) && !S.keep.includes(id)) S.keep.push(id); });
+  const T = S.fin, h = heat(T), losers = h.filter(x => x !== winner);
+  if (winner) (ui.keepSet || []).forEach(id => { if (losers.includes(id) && !S.keep.includes(id)) S.keep.push(id); });
+  else T.passed = (T.passed || []).concat(losers);
   ui.keepSet = [];
   const c = advance(T, winner, losers);
-  if (S.step === 'final') { if (c) finalDone(c); else { save(); render(); } }
-  else { if (c) groupDone(c); else { save(); render(); } }
-}
-function skipGroup() { ui.keepAll = false;
-  snap(); S.groups[S.gi].skip = true;
-  (ui.keepSet || []).forEach(id => { if (!S.keep.includes(id)) S.keep.push(id); }); ui.keepSet = [];
-  S.gi++; startGroup();
+  if (c !== null) finalDone(c); else { save(); render(); }
 }
 function toFinal() {
   ui.maxLeft = 0; const N = total(), ch = S.champs.slice();
   S.keep = S.keep.filter(id => !ch.includes(id));
   if (ch.length > N && ch.length > 1) {
     S.fin = newT(ch, {k2: true}); S.step = 'final';
-    const c = settle(S.fin); if (c) return finalDone(c);
-    toast('<em>Final</em>결승 토너먼트'); save(); render(); return;
+    const c = settle(S.fin); if (c !== null) return finalDone(c);
+    toast('<em>Final</em>1대1 본선 시작'); save(); render(); return;
   }
   S.ranking = ch; fillSlots(); go('pick');
 }
 function finalDone(champ) {
-  const out = S.fin.out;
-  S.ranking = [champ, ...S.champs.filter(i => i !== champ).sort((a, b) => (out[b] || 0) - (out[a] || 0))];
-  fillSlots(); toast('<em>Best cut</em>최고의 한 장 결정'); go('pick');
+  const out = S.fin.out, passed = S.fin.passed || [];
+  S.ranking = [champ, ...S.champs.filter(i => i !== champ).sort((a, b) => (out[b] || 0) - (out[a] || 0))].filter(i => i && !passed.includes(i));
+  fillSlots(); toast('<em>Best cut</em>본선 완료'); go('pick');
 }
 function fillSlots() {
   const N = total(), pool = [...S.ranking, ...S.keep.filter(k => !S.ranking.includes(k))];
@@ -524,35 +544,64 @@ views.groups = () => {
     <p class="mut">비슷한 포즈·소품·구도끼리 모았어요. 체크된 그룹으로 월드컵을 해요. 고르지 않아도 되는 그룹은 <b>체크를 해제</b>하면 더 빨리 끝나요.</p>
     <div class="row"><span class="small mut grow">${act.length} / ${S.groups.length}개 그룹 선택됨</span><button class="ghost" id="all" style="min-height:40px;font-size:13px">${act.length === S.groups.length ? '전체 해제' : '전체 선택'}</button></div>
     <div class="groups">${S.groups.map((g, i) => `<button class="gcard${g.skip ? ' off' : ''}" data-i="${i}" role="checkbox" aria-checked="${!g.skip}" aria-label="${i + 1}번 그룹 ${g.ids.length}장">${imgTag(P[g.ids[0]], 300)}<i class="cb">${ic.check}</i><span>${String(i + 1).padStart(2, '0')} · ${g.ids.length}</span></button>`).join('')}</div>
-    <div class="panel small">참여 사진 <b>${n}장</b> · 그룹마다 베스트 1장을 뽑고, 마지막에 총 <b>${total()}장</b>을 완성해요. 고르기 아까우면 <b>둘 다 킵하기</b>를 누르고 고르세요. 나머지는 <b>2순위</b>로 남아 마지막에 다시 쓸 수 있어요.</div>
+    <div class="panel small">참여 사진 <b>${n}장</b> · <b>예선</b>에서는 4장씩 보며 마음에 드는 사진을 여러 장 골라요. 16장 이하로 좁혀지면 <b>1대1 본선</b>이 시작되고, 마지막에 총 <b>${total()}장</b>을 완성해요.</div>
     <div class="sticky row"><button class="ghost" id="back">수량 변경</button><button class="pri grow" id="start"${act.length ? '' : ' disabled'}>월드컵 시작!</button></div>
   </div></div>`;
   app.querySelectorAll('.gcard').forEach(b => b.addEventListener('click', () => { const g = S.groups[+b.dataset.i]; g.skip = !g.skip; save(); views.groups(); }));
   $('#all').addEventListener('click', () => { const on = act.length !== S.groups.length; S.groups.forEach(g => g.skip = !on); save(); views.groups(); });
   $('#back').addEventListener('click', () => go('setup'));
-  $('#start').addEventListener('click', () => { S.gi = 0; S.champs = []; S.keep = []; S.hist = []; S.fin = null; ui.maxLeft = 0; startGroup(); });
+  $('#start').addEventListener('click', () => { ui.maxLeft = 0; startPre(); });
 };
 
-function matchView(isFinal) {
-  const T = isFinal ? S.fin : S.T, h = heat(T);
+function preView() {
+  const R = S.pre, b = R.list[R.i], h = b.ids;
+  ui.sel = (ui.sel || []).filter(id => h.includes(id));
+  const act = S.groups.map((g, i) => i).filter(i => !S.groups[i].skip);
+  app.innerHTML = `<div id="match">
+    <div class="mh"><div class="t"><h3>${R.round > 1 ? '예선 ' + R.round + '차' : '예선 · ' + (act.indexOf(b.g) + 1) + '번 그룹'}</h3>
+      <span class="small mut">${R.i + 1} / ${R.list.length}</span></div>
+      <div class="bar"><i style="width:${Math.round(R.i / R.list.length * 100)}%"></i></div>
+      <p class="small mut" style="margin:8px 0 0">마음에 드는 사진을 <b style="color:var(--cobalt)">모두</b> 눌러주세요 · 통과 ${R.out.length}장</p></div>
+    <div class="arena n${h.length}">${h.map(id => { const on = ui.sel.includes(id); return `<div class="shot${on ? ' won' : ''}">
+      ${imgTag(P[id], 900)}<span class="tag">${on ? '선택' : ''}</span><button class="hit" data-sel="${esc(id)}" aria-pressed="${on}" aria-label="이 사진 선택"></button>
+      <div class="tools"><span></span><button data-zoom="${esc(id)}" aria-label="크게 보기">${ic.zoom}</button></div></div>`; }).join('')}</div>
+    <div class="prow"><button id="none">모두 패스</button><button class="pri grow" id="ok"></button></div>
+    <div class="mf"><button class="ghost" id="undo"${S.hist.length ? '' : ' disabled'}>${ic.undo} 되돌리기</button>
+      ${R.round > 1 ? '' : `<button class="ghost" id="skip">${ic.skip} 그룹 패스</button>`}</div>
+    ${TIP}
+  </div>`;
+  const paint = () => {
+    app.querySelectorAll('[data-sel]').forEach(x => { const on = ui.sel.includes(x.dataset.sel), sh = x.closest('.shot'); x.setAttribute('aria-pressed', on); sh.classList.toggle('won', on); sh.querySelector('.tag').textContent = on ? '선택' : ''; });
+    const ok = $('#ok'); ok.disabled = !ui.sel.length; ok.textContent = ui.sel.length ? ui.sel.length + '장 선택 · 다음' : '사진을 골라주세요';
+  };
+  paint();
+  app.querySelectorAll('[data-sel]').forEach(x => x.addEventListener('click', () => { const id = x.dataset.sel; ui.sel = ui.sel.includes(id) ? ui.sel.filter(y => y !== id) : [...ui.sel, id]; paint(); }));
+  app.querySelectorAll('[data-zoom]').forEach(x => x.addEventListener('click', () => viewer(x.dataset.zoom, 'pre')));
+  $('#ok').addEventListener('click', () => preNext(ui.sel));
+  $('#none').addEventListener('click', () => preNext([]));
+  $('#undo').addEventListener('click', undo);
+  $('#skip')?.addEventListener('click', () => confirmBox('이 그룹을 패스할까요?', '이 그룹의 남은 사진은 보지 않고 넘어가요. 이미 선택한 사진은 남아요.', '패스', skipGroup));
+}
+views.pre = preView;
+
+/* ---- 본선: 1대1 ---- */
+function matchView() {
+  const T = S.fin, h = heat(T);
   ui.keepSet = (ui.keepSet || []).filter(id => h.includes(id));
-  const actG = S.groups.filter(g => !g.skip), gNo = actG.indexOf(S.groups[S.gi]) + 1;
-  // 진행률: 남은 대결 추정
-  const leftNow = heatsLeft(T) + (isFinal ? 0 : S.groups.slice(S.gi + 1).filter(g => !g.skip).reduce((a, g) => a + g.ids.length - 1, 0));
+  const leftNow = heatsLeft(T);
   ui.maxLeft = Math.max(ui.maxLeft || 0, leftNow); const pct = 1 - leftNow / (ui.maxLeft || 1);
   app.innerHTML = `<div id="match">
-    <div class="mh"><div class="t"><h3>${isFinal ? '결승 토너먼트' : gNo + '번 그룹'} <span class="rn">${roundName(T)}</span></h3>
-      <span class="small mut">${isFinal ? S.champs.length + '장 중 최고의 컷' : gNo + ' / ' + actG.length}</span></div>
+    <div class="mh"><div class="t"><h3>본선 <span class="rn">${roundName(T)}</span></h3>
+      <span class="small mut">${S.champs.length}장 중 최고의 컷</span></div>
       <div class="bar"><i style="width:${Math.round(pct * 100)}%"></i></div>
-      <p class="small mut" style="margin:8px 0 0">${ui.keepAll ? '1순위로 올릴 사진을 눌러주세요. 나머지는 <b style="color:var(--navy)">2순위</b>로 담겨요.' : '마음에 드는 사진을 누르면 <b style="color:var(--cobalt)">1순위</b>로 올라가요' + (h.length > 2 ? ' · 4장 중 1장' : '')}</p></div>
-    <div class="arena n${h.length}">${h.map(id => { const k = false; return `<div class="shot${k ? ' kept' : ''}">
-      ${imgTag(P[id], 900)}<span class="tag">${k ? '2순위' : ''}</span><button class="hit" data-pick="${esc(id)}" aria-label="이 사진을 1순위로 선택"></button>
+      <p class="small mut" style="margin:8px 0 0">${ui.keepAll ? '1순위로 올릴 사진을 눌러주세요. 나머지는 <b style="color:var(--navy)">2순위</b>로 담겨요.' : '마음에 드는 사진을 누르면 <b style="color:var(--cobalt)">1순위</b>로 올라가요'}</p></div>
+    <div class="arena n${h.length}">${h.map(id => `<div class="shot">
+      ${imgTag(P[id], 900)}<span class="tag"></span><button class="hit" data-pick="${esc(id)}" aria-label="이 사진을 1순위로 선택"></button>
       <div class="tools"><span></span>
-      <button data-zoom="${esc(id)}" aria-label="크게 보기">${ic.zoom}</button></div></div>`; }).join('')}
+      <button data-zoom="${esc(id)}" aria-label="크게 보기">${ic.zoom}</button></div></div>`).join('')}
       ${h.length === 2 ? '<div class="vsdot">VS</div>' : ''}</div>
-    <button id="kb" class="keepall${ui.keepAll ? ' on' : ''}" aria-pressed="${!!ui.keepAll}">${ui.keepAll ? ic.check + (h.length > 2 ? '모두 킵 켜짐' : '둘 다 킵 켜짐') : ic.keep + (h.length > 2 ? '모두 킵하기' : '둘 다 킵하기')}</button>
+    <div class="prow"><button id="none">모두 패스</button><button id="kb" class="keepall grow${ui.keepAll ? ' on' : ''}" aria-pressed="${!!ui.keepAll}">${ui.keepAll ? ic.check + '둘 다 킵 켜짐' : ic.keep + '둘 다 킵하기'}</button></div>
     <div class="mf"><button class="ghost" id="undo"${S.hist.length ? '' : ' disabled'}>${ic.undo} 되돌리기</button>
-      ${isFinal ? '' : `<button class="ghost" id="skip">${ic.skip} 그룹 패스</button>`}
       <button class="ghost" id="kl">2순위 <span class="chip">${S.keep.length + (ui.keepAll ? h.length - 1 : 0)}</span></button></div>
     ${TIP}
   </div>`;
@@ -561,23 +610,13 @@ function matchView(isFinal) {
     ui.deciding = true; ui.keepAll = false; const sh = b.closest('.shot'); sh.classList.add('won'); sh.querySelector('.tag').textContent = '1순위'; $('.arena').classList.add('decided');
     setTimeout(() => { ui.deciding = false; pick(id); }, 420);
   }));
-  $('#kb').addEventListener('click', () => { ui.keepAll = !ui.keepAll; ui.keepSet = ui.keepAll ? h.slice() : []; matchView(isFinal); });
+  $('#none').addEventListener('click', () => { if (ui.deciding) return; ui.keepAll = false; ui.keepSet = []; pick(null); });
+  $('#kb').addEventListener('click', () => { ui.keepAll = !ui.keepAll; ui.keepSet = ui.keepAll ? h.slice() : []; matchView(); });
   app.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => viewer(b.dataset.zoom, 'match')));
   $('#undo').addEventListener('click', undo);
-  $('#skip')?.addEventListener('click', () => confirmBox('이 그룹을 패스할까요?', '이 그룹에서는 1순위를 뽑지 않아요. 2순위에 담은 사진은 남아요.', '패스', skipGroup));
   $('#kl').addEventListener('click', keepList);
 }
-function toggleKeep(id, isFinal) {
-  ui.keepSet = ui.keepSet || [];
-  if (S.keep.includes(id)) { S.keep = S.keep.filter(x => x !== id); }
-  else if (ui.keepSet.includes(id)) ui.keepSet = ui.keepSet.filter(x => x !== id); else ui.keepSet.push(id);
-  const on = ui.keepSet.includes(id) || S.keep.includes(id);
-  const b = [...app.querySelectorAll('[data-keep]')].find(x => x.dataset.keep === id);
-  if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = on ? ic.check + '2순위 담음' : ic.keep + '2순위 담기'; const sh = b.closest('.shot'); sh.classList.toggle('kept', on); sh.querySelector('.tag').textContent = on ? '2순위' : ''; }
-  const c = $('#kl .chip'); if (c) c.textContent = S.keep.length + ui.keepSet.length;
-}
-views.match = () => matchView(false);
-views.final = () => matchView(true);
+views.final = () => matchView();
 
 function keepList() {
   const all = [...S.keep, ...(ui.keepSet || [])];
@@ -595,12 +634,13 @@ function confirmBox(title, body, okText, onOk) {
 }
 function viewer(id, from) {
   const p = P[id], inMatch = from === 'match';
-  const T = S.step === 'final' ? S.fin : S.T;
+  const T = S.fin;
   layer.innerHTML = `<div class="viewer" role="dialog" aria-label="크게 보기"><div class="img"><img src="${esc(big(p))}" alt="${esc(p.name)}" referrerpolicy="no-referrer" data-id="${esc(p.id)}" onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id='+this.dataset.id+'&sz=w1600'"></div>
-    <div class="row"><button class="ghost grow" id="vc">닫기</button>${inMatch && T && heat(T).includes(id) ? '<button class="pri grow" id="vp">이 사진 선택</button>' : ''}
+    <div class="row"><button class="ghost grow" id="vc">닫기</button>${inMatch && T && heat(T).includes(id) ? '<button class="pri grow" id="vp">이 사진 선택</button>' : ''}${from === 'pre' ? `<button class="pri grow" id="vr">${ui.sel.includes(id) ? '선택 빼기' : '이 사진 선택'}</button>` : ''}
     ${from === 'pick' ? `<button class="pri grow" id="vs">${S.slots.includes(id) ? '선택 빼기' : '선택하기'}</button>` : ''}</div>
     <p class="small mut" style="text-align:center;margin:6px 0 0">${esc(p.name)} · 두 손가락으로 확대할 수 있어요</p></div>`;
   $('#vc').addEventListener('click', () => layer.innerHTML = '');
+  $('#vr')?.addEventListener('click', () => { layer.innerHTML = ''; ui.sel = ui.sel.includes(id) ? ui.sel.filter(y => y !== id) : [...ui.sel, id]; preView(); });
   $('#vp')?.addEventListener('click', () => { layer.innerHTML = ''; pick(id); });
   $('#vs')?.addEventListener('click', () => { layer.innerHTML = ''; toggleSlot(id); });
 }
@@ -628,7 +668,7 @@ views.pick = () => {
           : `<button class="slot${si === nextE ? ' next' : ''}" data-slot="${si}" aria-label="${si + 1}번 빈 칸">${si + 1}</button>`; }).join('')}</div></div>`).join('')}</div>
     <div class="tabs" role="tablist">${tabs.map(t => `<button role="tab" class="${t[0] === cur[0] ? 'on' : ''}" data-tab="${t[0]}">${t[1]} ${t[0] === 'all' ? '' : t[2].length}</button>`).join('')}</div>
     <div class="cands">${list.map((id, r) => { const si = S.slots.indexOf(id);
-      return `<div class="cand${si >= 0 ? ' sel' : ''}" data-n="${si + 1}">${cur[0] === 'rec' ? `<span class="badge">${r === 0 && S.fin ? '우승' : r + 1 + '위'}</span>` : cur[0] === 'keep' ? '<span class="badge b2">2순위</span>' : S.champs.includes(id) ? '<span class="badge">1순위</span>' : S.keep.includes(id) ? '<span class="badge b2">2순위</span>' : ''}${imgTag(P[id], 300)}
+      return `<div class="cand${si >= 0 ? ' sel' : ''}" data-n="${si + 1}">${cur[0] === 'rec' ? `<span class="badge">${r === 0 && S.fin ? '우승' : r + 1 + '위'}</span>` : cur[0] === 'keep' ? '<span class="badge b2">2순위</span>' : S.champs.includes(id) ? '<span class="badge">본선</span>' : S.keep.includes(id) ? '<span class="badge b2">2순위</span>' : ''}${imgTag(P[id], 300)}
       <button class="hit" data-c="${esc(id)}" aria-label="선택"></button>
       <button class="zoom" data-z="${esc(id)}" aria-label="크게 보기">${ic.zoom}</button></div>`; }).join('') || '<p class="mut small">아직 사진이 없어요.</p>'}</div>
     ${menuHtml()}
@@ -638,7 +678,7 @@ views.pick = () => {
   app.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { ui.tab = b.dataset.tab; views.pick(); }));
   app.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => toggleSlot(b.dataset.c)));
   app.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => viewer(b.dataset.z, 'pick')));
-  $('#re').addEventListener('click', () => confirmBox('처음부터 다시 할까요?', '그룹 묶음은 그대로 두고, 월드컵을 다시 시작해요.', '다시 하기', () => { S.champs = []; S.keep = []; S.fin = null; S.ranking = []; S.slots = []; S.hist = []; S.groups.forEach(g => g.champ = null); go('groups'); }));
+  $('#re').addEventListener('click', () => confirmBox('처음부터 다시 할까요?', '그룹 묶음은 그대로 두고, 월드컵을 다시 시작해요.', '다시 하기', () => { S.champs = []; S.keep = []; S.fin = null; S.ranking = []; S.slots = []; S.hist = []; S.pre = null; go('groups'); }));
   $('#done').addEventListener('click', () => go('done'));
   bindMenu(() => { syncSlots(); save(); const y = scrollY; views.pick(); scrollTo(0, y); });
 };
@@ -760,6 +800,7 @@ views.sent = () => {
 $('#top .logo').innerHTML = LOGO;
 async function loadFolder(f, url) {
   const saved = load(f);
+  if (saved && saved.step === 'match') saved.step = 'groups'; // 이전 방식의 진행 기록
   S = saved || {...blank(), folder: f, folderUrl: url || ''};
   views.loading();
   try {
