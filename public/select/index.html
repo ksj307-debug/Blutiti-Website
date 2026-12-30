@@ -524,7 +524,7 @@ views.groups = () => {
     <p class="mut">비슷한 포즈·소품·구도끼리 모았어요. 체크된 그룹으로 월드컵을 해요. 고르지 않아도 되는 그룹은 <b>체크를 해제</b>하면 더 빨리 끝나요.</p>
     <div class="row"><span class="small mut grow">${act.length} / ${S.groups.length}개 그룹 선택됨</span><button class="ghost" id="all" style="min-height:40px;font-size:13px">${act.length === S.groups.length ? '전체 해제' : '전체 선택'}</button></div>
     <div class="groups">${S.groups.map((g, i) => `<button class="gcard${g.skip ? ' off' : ''}" data-i="${i}" role="checkbox" aria-checked="${!g.skip}" aria-label="${i + 1}번 그룹 ${g.ids.length}장">${imgTag(P[g.ids[0]], 300)}<i class="cb">${ic.check}</i><span>${String(i + 1).padStart(2, '0')} · ${g.ids.length}</span></button>`).join('')}</div>
-    <div class="panel small">참여 사진 <b>${n}장</b> · 그룹마다 베스트 1장을 뽑고, 마지막에 총 <b>${total()}장</b>을 완성해요. 아깝게 떨어질 사진은 <b>2순위</b>에 담아두면 마지막에 다시 쓸 수 있어요.</div>
+    <div class="panel small">참여 사진 <b>${n}장</b> · 그룹마다 베스트 1장을 뽑고, 마지막에 총 <b>${total()}장</b>을 완성해요. 고르기 아까우면 <b>둘 다 킵하기</b>를 누르고 고르세요. 나머지는 <b>2순위</b>로 남아 마지막에 다시 쓸 수 있어요.</div>
     <div class="sticky row"><button class="ghost" id="back">수량 변경</button><button class="pri grow" id="start"${act.length ? '' : ' disabled'}>월드컵 시작!</button></div>
   </div></div>`;
   app.querySelectorAll('.gcard').forEach(b => b.addEventListener('click', () => { const g = S.groups[+b.dataset.i]; g.skip = !g.skip; save(); views.groups(); }));
@@ -583,7 +583,7 @@ function keepList() {
   const all = [...S.keep, ...(ui.keepSet || [])];
   layer.innerHTML = `<div class="modal" id="m"><div class="box"><h3>2순위 사진 ${all.length}장</h3>
     <p class="small mut">아깝게 떨어진 후보예요. 마지막 선택 화면에서 언제든 꺼내 쓸 수 있어요.</p>
-    <div class="cands" style="margin:12px 0;max-height:50dvh;overflow:auto">${all.map(id => `<div class="cand">${imgTag(P[id], 300)}</div>`).join('') || '<p class="small">아직 없어요. 사진 아래 <b>2순위 담기</b>를 누르면 담겨요.</p>'}</div>
+    <div class="cands" style="margin:12px 0;max-height:50dvh;overflow:auto">${all.map(id => `<div class="cand">${imgTag(P[id], 300)}</div>`).join('') || '<p class="small">아직 없어요. 대결 화면에서 사진 아래 <b>둘 다 킵하기</b>(4장일 땐 <b>모두 킵하기</b>)를 누른 뒤 1순위를 고르면, 나머지가 여기에 담겨요.</p>'}</div>
     <button class="pri" style="width:100%" id="mc">닫기</button></div></div>`;
   $('#mc').addEventListener('click', () => layer.innerHTML = '');
 }
