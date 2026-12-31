@@ -30,6 +30,7 @@ import {
   type OrderContent,
   type SelectContent,
 } from "../mypage-shared";
+import { PhotoGuide } from "./photo-guide";
 
 /**
  * 예약 상세 (/mypage/[예약번호])
@@ -213,28 +214,32 @@ function PhotoBlock({
   const noteId = `${id}-photo`;
   return (
     <section className="mp-block mp-photo" aria-label="사진">
-      {downloadExpired ? (
-        <button
-          className="btn mp-wide mp-drive is-off"
-          type="button"
-          aria-disabled="true"
-          aria-describedby={noteId}
-          onClick={() => setTried(true)}
-        >
-          <DriveLogo />
-          {label}
-        </button>
-      ) : photo ? (
-        <a className="btn mp-wide mp-drive" href={photo} target="_blank" rel="noopener noreferrer" aria-describedby={noteId}>
-          <DriveLogo />
-          {label}
-        </a>
-      ) : (
-        <button className="btn mp-wide mp-drive" type="button" disabled aria-describedby={noteId}>
-          <DriveLogo />
-          {label}
-        </button>
-      )}
+      <div className="mp-photo-main">
+        {downloadExpired ? (
+          <button
+            className="btn mp-wide mp-drive is-off"
+            type="button"
+            aria-disabled="true"
+            aria-describedby={noteId}
+            onClick={() => setTried(true)}
+          >
+            <DriveLogo />
+            {label}
+          </button>
+        ) : photo ? (
+          <a className="btn mp-wide mp-drive" href={photo} target="_blank" rel="noopener noreferrer" aria-describedby={noteId}>
+            <DriveLogo />
+            {label}
+          </a>
+        ) : (
+          <button className="btn mp-wide mp-drive" type="button" disabled aria-describedby={noteId}>
+            <DriveLogo />
+            {label}
+          </button>
+        )}
+        {/* 다운로드 방법 팝업 (2026-12-31): 버튼 바로 아래. 마감이 지나면 숨김 */}
+        {!downloadExpired && <PhotoGuide />}
+      </div>
       {/* 링크 공유 (2026-12-04): 사진 링크가 있고 기간 안일 때만 누를 수 있음 */}
       <ShareButton url={downloadExpired ? null : photo} onResult={setShared} />
       {/* 베스트 컷 월드컵 (베타, 2026-12): 사진 링크가 드라이브 폴더이고 기간 안일 때만 */}
