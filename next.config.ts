@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
       { source: "/our-story", destination: "/", permanent: false },
     ];
   },
+  // 2026-12 베스트 컷 월드컵(베타): public/select/index.html 을 /select 주소로
+  async rewrites() {
+    return [{ source: "/select", destination: "/select/index.html" }];
+  },
   turbopack: {
     rules: {
       "*.css": {

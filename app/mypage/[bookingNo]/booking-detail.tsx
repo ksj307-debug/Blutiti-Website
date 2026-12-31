@@ -191,6 +191,12 @@ function Detail({ booking: b, onExpired }: { booking: Booking; onExpired: () => 
  * - 마감 지남: 비활성 모양 버튼(누를 수는 있음). 누르면 아래에 '파일 다운로드 기간이 지났어요.' (서버가 링크를 보내지 않음)
  * 예전: 마감 지나면 버튼 없이 '사진 보관 기간(30일)이 지나…' 문구 / 준비 중에 '사진 파일은 최대 30일 간 보관합니다.' 주석 → 위 주석으로 합침
  */
+/** 드라이브 폴더 링크에서 폴더 ID 꺼내기 (https://drive.google.com/drive/folders/<ID>?usp=...) */
+function driveFolderId(url: string | null): string | null {
+  const m = url?.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/);
+  return m ? m[1] : null;
+}
+
 function PhotoBlock({
   id,
   photo,
@@ -236,6 +242,14 @@ function PhotoBlock({
       </div>
       {/* 링크 공유 (2026-12-04): 사진 링크가 있고 기간 안일 때만 누를 수 있음 */}
       <ShareButton url={downloadExpired ? null : photo} onResult={setShared} />
+      {/* 베스트 컷 월드컵 (베타, 2026-12): 사진 링크가 드라이브 폴더이고 기간 안일 때만 */}
+      {!downloadExpired && driveFolderId(photo) && (
+        <a className="btn mp-wide mp-cup" href={`/select?f=${driveFolderId(photo)}`}>
+          <TrophyIcon />
+          베스트 컷 월드컵
+          <span className="mp-cup-beta">BETA</span>
+        </a>
+      )}
       <div id={noteId} className="mp-photo-notes">
         <p className="cap muted">※사진은 촬영일 기준 {PHOTO_KEEP_DAYS}일간 보관해요.</p>
         {!downloadExpired && photo && <p className="cap muted">※링크를 받은 분은 누구나 사진을 볼 수 있어요.</p>}
@@ -328,6 +342,17 @@ function ShareIcon() {
       <circle cx="6" cy="12" r="2.75" stroke="currentColor" strokeWidth="1.5" />
       <circle cx="18" cy="18.5" r="2.75" stroke="currentColor" strokeWidth="1.5" />
       <path d="M8.45 10.7 15.55 6.8M8.45 13.3l7.1 3.9" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** 트로피 (베스트 컷 월드컵 버튼. 단색 1.5px 선, 20px) */
+function TrophyIcon() {
+  return (
+    <svg className="mp-share-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 3.5h10v6a5 5 0 0 1-10 0z" />
+      <path d="M7 5.5H3.75v1.25A3.75 3.75 0 0 0 7.4 10.5M17 5.5h3.25v1.25a3.75 3.75 0 0 1-3.65 3.75" />
+      <path d="M12 14.5v3M9 17.5h6l.75 3h-7.5z" />
     </svg>
   );
 }
