@@ -16,7 +16,7 @@
 --paper:#f7f4ee;--paper2:#efebe3;--night:#141414;--ink:#1c1b19;--mut:#5f5a52;--line:#d8d3ca;--stone:#c9c3b8;
 --navy:#3c4479;--cobalt:#3a52d6;--on-cobalt:#fff;--sky:#dfe4f7;--danger:#a3322a;--photo:#e9e5dc;
 --f-display:"Cormorant Garamond","Gowun Batang",Georgia,serif;--f-kr:"Gowun Batang","Cormorant Garamond",serif;
---f-sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,monospace}
+--f-sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--f-mono:"IBM Plex Mono",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",ui-monospace,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#121212;--paper2:#1b1a18;--ink:#f7f4ee;--mut:#a39d93;--line:#34322e;--stone:#4a4741;--navy:#aab3e6;--cobalt:#8f9ae8;--on-cobalt:#121212;--sky:#262c4a;--danger:#e8877e;--photo:#1f1e1c}}
 :root[data-theme=dark]{color-scheme:dark;--paper:#121212;--paper2:#1b1a18;--ink:#f7f4ee;--mut:#a39d93;--line:#34322e;--stone:#4a4741;--navy:#aab3e6;--cobalt:#8f9ae8;--on-cobalt:#121212;--sky:#262c4a;--danger:#e8877e;--photo:#1f1e1c}
 :root[data-theme=light]{color-scheme:light}
@@ -179,10 +179,16 @@ svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .ulist .q{margin-left:auto;flex:none;font-size:13px}
 .buy{list-style:none;margin:10px 0;padding:0;border-top:1px solid var(--line)}
 .buy li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.buy b{flex:none}
+.buy .sum{border-bottom:1px solid var(--ink);font-weight:600}
+.buy .sum b{color:var(--cobalt)}
 .sheet{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
 .sheet img{width:72px;height:96px;object-fit:cover;display:block}
 .modal .box{max-height:calc(100dvh - 40px);overflow-y:auto}
 @media (min-width:760px){.wrap.wide{max-width:960px}.wide .cands.pcands{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.slotnote{margin:10px 0 0;color:#3c4479;font-size:14px;line-height:22px}
+.frame.f4 .slotnote,.frame.f9 .slotnote{text-align:center}
+.slot .x{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:rgba(28,27,25,.62);color:#fff;font:400 18px/23px var(--f-sans);text-align:center;z-index:1}
 .slots{display:grid;gap:12px}
 .frame{background:#fff;border:1px solid var(--line);padding:12px;color:#1c1b19}
 .frame .ft{font:400 11px/16px var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:#5f5a52;margin-bottom:8px}
@@ -198,7 +204,7 @@ svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .tabs button{min-height:40px;padding:0 14px;flex:none;font-size:13px;letter-spacing:.02em;border-color:var(--line)}
 .tabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.cands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.cands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:5px}
 .cand{position:relative;aspect-ratio:3/4;overflow:hidden;padding:0;min-height:0;background:var(--photo)}
 .cand img{width:100%;height:100%;object-fit:cover;display:block}
 .cand.sel::after{content:attr(data-n);position:absolute;inset:0;background:rgba(58,82,214,.5);display:grid;place-items:center;color:#fff;font:300 40px/1 var(--f-display);box-shadow:inset 0 0 0 3px #3a52d6;pointer-events:none}
@@ -721,10 +727,13 @@ function useSheet(id) {
 // 빈 칸 → 넣을 사진 고르기. 그 용도의 칸이 다 찰 때까지 이어서 고름
 function slotSheet(si) {
   const l = layout().find(x => si >= x.from && si < x.from + x.n), v = segIds(l);
-  let list = [...S.ranking, ...S.keep.filter(k => !S.ranking.includes(k))]; if (!list.length) list = S.groups.flatMap(g => g.ids);
+  const tabs = [['rec', '1순위', S.ranking], ['keep', '2순위', S.keep.filter(k => !S.ranking.includes(k))], ['all', '전체 사진', S.groups.flatMap(g => g.ids)]];
+  const cur = tabs.find(t => t[0] === ui.sheetTab && t[2].length) || tabs.find(t => t[2].length) || tabs[2], list = cur[2];
   layer.innerHTML = `<div class="modal"><div class="box" role="dialog" aria-label="사진 넣기"><h3>${esc(l.title)}</h3><p class="small mut">${v.filter(Boolean).length} / ${l.n}장 · 넣을 사진을 눌러주세요</p>
-    <div class="cands" style="margin:12px 0;max-height:56dvh;overflow:auto">${list.map(id => `<div class="cand${v.includes(id) ? ' sel' : ''}" data-n="${v.indexOf(id) + 1}">${imgTag(P[id], 300)}<button class="hit" data-p="${esc(id)}" aria-label="이 사진 넣기"></button></div>`).join('')}</div>
+    <div class="tabs" role="tablist" style="margin-top:10px">${tabs.map(t => `<button role="tab" aria-selected="${t[0] === cur[0]}" class="${t[0] === cur[0] ? 'on' : ''}" data-st="${t[0]}"${t[2].length ? '' : ' disabled'}>${t[1]}${t[0] === 'all' ? '' : ' ' + t[2].length}</button>`).join('')}</div>
+    <div class="cands" style="margin:12px 0;height:52dvh;align-content:start;overflow:auto">${list.map((id, r) => `<div class="cand${v.includes(id) ? ' sel' : ''}" data-n="${v.indexOf(id) + 1}">${cur[0] === 'rec' ? `<span class="badge b2">${r === 0 && S.fin ? '우승' : r + 1 + '위'}</span>` : ''}${imgTag(P[id], 300)}<button class="hit" data-p="${esc(id)}" aria-label="이 사진 넣기"></button></div>`).join('')}</div>
     <button class="ghost" style="width:100%" id="uc">닫기</button></div></div>`;
+  layer.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { ui.sheetTab = b.dataset.st; slotSheet(si); }));
   layer.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.p, at = v.indexOf(id), y = layer.querySelector('.cands').scrollTop;
     if (at >= 0) S.slots[l.from + at] = null; else S.slots[S.slots[si] ? l.from + v.indexOf(null) : si] = id;
@@ -741,17 +750,19 @@ views.pick = () => {
   const list = cur[0] === 'all' ? S.groups.flatMap(g => g.ids) : cur[2];
   const oldTop = $('.pcands')?.scrollTop || 0;
   const frame = l => `<div class="frame ${l.type}"><div class="ft">${esc(l.title)}</div><div class="fg">${segIds(l).map((id, j) => { const si = l.from + j;
-    return id ? `<button class="slot full" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸 빼기"><span class="no">${j + 1}</span>${imgTag(P[id], 400)}</button>`
-      : `<button class="slot next" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸에 사진 넣기">+</button>`; }).join('')}</div></div>`;
+    return id ? `<button class="slot full" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸 빼기"><span class="no">${j + 1}</span><span class="x" aria-hidden="true">×</span>${imgTag(P[id], 400)}</button>`
+      : `<button class="slot next" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸에 사진 넣기">+</button>`; }).join('')}</div>
+    <p class="slotnote">${segIds(l).some(Boolean) ? '사진을 <b>한 번 더 누르면 빠져서</b> 다른 사진을 고를 수 있어요.' : '빈 칸을 누르면 사진을 넣을 수 있어요.'}</p></div>`;
   const use = (k, title, desc, cells, max) => `<div class="use"><div class="opt"><div class="ico" style="grid-template-columns:repeat(${cells},1fr)">${'<i></i>'.repeat(cells * cells)}</div>
     <div class="grow"><b>${title}</b><div class="mut small">${desc}</div></div>
     <div class="step"><button data-k="${k}" data-d="-1" aria-label="${title} 줄이기"${S.need[k] ? '' : ' disabled'}>−</button><b>${S.need[k]}</b><button data-k="${k}" data-d="1" aria-label="${title} 늘리기"${S.need[k] >= max ? ' disabled' : ''}>+</button></div></div>
     ${L.filter(l => !l.extra && l.type === {s: 'f1', f4: 'f4', f9: 'f9'}[k]).map(frame).join('')}</div>`;
   const ex = L.filter(l => l.extra);
-  const buyHtml = L => { const own = L.filter(l => !l.extra), n = own.reduce((a, l) => a + l.n, 0);
+  const buyHtml = L => { const own = L.filter(l => !l.extra), n = own.reduce((a, l) => a + l.n, 0), etc = S.buy.items.filter(x => !x.need);
     return `<section class="sec"><div class="brand">Purchased · 구매 내역</div><h3>${n ? `구매하신 구성으로 <b style="color:var(--cobalt)">${n}장</b>을 고를 수 있어요` : '예약에 포함된 보정·인화가 없어요'}</h3>
-      <ul class="buy">${S.buy.items.map(x => `<li><span>${esc(x.name)}${x.from === 'order' ? ' <span class="chip">추가 구매</span>' : ''}</span><b>${x.qty}</b></li>`).join('')}</ul>
-      ${n ? '<p class="small mut">빈 칸을 누르면 사진을 넣고, 사진이 든 칸을 누르면 빠져요.</p>' : '<p class="small mut">원본은 위에서 바로 다운로드하실 수 있어요. 보정이나 4컷 프레임을 원하시면 아래에서 추가해 주세요.</p>'}
+      ${n ? `<ul class="buy">${S.buy.items.filter(x => x.need).map(x => `<li><span>${esc(x.name)}${x.from === 'order' ? ' <span class="chip">추가 구매</span>' : ''}</span><b>사진 ${x.qty * ({pkg: 2, f4: 4, f9: 9}[x.need] || 1)}장</b></li>`).join('')}<li class="sum"><span>고를 수 있는 사진</span><b>총 ${n}장</b></li></ul>` : ''}
+      ${etc.length ? `<p class="small mut">사진을 고르지 않는 항목: ${etc.map(x => esc(x.name) + (x.qty > 1 ? ' ' + x.qty + '개' : '')).join(', ')}</p>` : ''}
+      ${n ? '' : '<p class="small mut">원본은 위에서 바로 다운로드하실 수 있어요. 보정이나 4컷 프레임을 원하시면 아래에서 추가해 주세요.</p>'}
       ${S.buy.need.review ? '<p class="small mut">리뷰 무료 보정은 네이버 리뷰를 등록하시면 제공돼요.</p>' : ''}
       <div class="slots" style="margin-top:12px">${own.map(frame).join('')}</div></section>`; };
   app.innerHTML = `<div class="wrap wide screen"><div class="stack">
@@ -766,7 +777,6 @@ views.pick = () => {
     ${TIP}
     ${S.buy ? buyHtml(L) : `<section class="sec"><div class="brand">Use · 쓸 곳</div><h3>구매하신 구성에 맞춰 정해주세요</h3>
       ${ui.buyState === 'login' ? '<div class="panel small" style="margin:10px 0">마이페이지에 로그인하면 구매하신 내역이 자동으로 채워져요. 로그인한 뒤 예약 상세에서 <b>베스트 컷 월드컵</b> 버튼을 다시 눌러주세요. 지금까지 고른 사진은 그대로 남아요.<br><a class="lnk" href="/mypage" style="display:inline-block;padding:10px 0">마이페이지 로그인하기</a></div>' : ''}
-      <p class="small mut">빈 칸을 누르면 사진을 넣고, 사진이 든 칸을 누르면 빠져요.</p>
       ${use('s', '기본 보정·인화', '사진 1장씩', 1, 20)}
       ${use('f4', '4컷 프레임', '1개 = 사진 4장', 2, 5)}
       ${use('f9', '9컷 프레임', '1개 = 사진 9장', 3, 3)}</section>`}
