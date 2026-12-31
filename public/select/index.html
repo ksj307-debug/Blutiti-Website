@@ -207,6 +207,7 @@ svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .frame .fg{display:grid;gap:5px}
 .frame.f4 .fg{grid-template-columns:repeat(2,minmax(0,1fr));max-width:300px;margin:0 auto}
 .frame.f9 .fg{grid-template-columns:repeat(3,minmax(0,1fr));max-width:340px;margin:0 auto}
+.frame.let .fg{grid-template-columns:minmax(0,130px)}
 .frame.p3 .fg{grid-template-columns:repeat(3,minmax(0,1fr));max-width:340px}
 .frame.f1 .fg{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
 .slot{aspect-ratio:3/4;border-radius:0;background:#efebe3;border:1px dashed #c9c3b8;position:relative;overflow:hidden;padding:0;min-height:0;display:grid;place-items:center;color:#5f5a52;font:300 26px/1 var(--f-display);letter-spacing:0}
@@ -295,7 +296,7 @@ const MENU = [
   {name: '사진 인화 추가 (1장)', price: 5000, add: {print: 1}, tag: '보정 미포함', note: '1개당 인화할 사진 1장을 더 골라요'},
   {name: '원목액자 구매', price: 10000},
   {name: '고화질 원본 구매', price: 20000},
-  {name: '레터링 작업 (1컷)', price: 5000},
+  {name: '레터링 & 드로잉 (1컷)', price: 5000, add: {let: 1}, letter: true, sub: '기념일 문구·그림 넣기', note: '이미 고른 사진에 기념일 문구나 그림을 넣어드려요. 4컷 프레임에 넣어도 가격은 같아요. 가성비 셀프촬영은 인화 없이 JPG 파일로만 제공돼요'},
   {name: 'A3 디자인 포스터 (1세트 3장)', price: 40000, add: {poster: 1}, note: '1세트당 사진 3장 더 고를 수 있어요'},
   {name: '증명/프로필 사진 보정&인화', price: 15000, add: {idphoto: 1}, note: '1개당 사진 1장을 더 골라요'},
   {name: '재방문 혜택 · 4컷 프레임 파일', price: 0, add: {rv: 1}, max: 1, revisit: true, note: '두 번째 이상 방문하신 고객에게만 제공돼요. 방문 이력을 확인한 뒤 적용해 드려요'},
@@ -319,7 +320,7 @@ const canAdd = m => !(m.name === HQ && snsOn()) && !(m.review && !revAsk()) && !
 const priceOf = (m, n = 1) => m.price ? '+' + won(m.price * n) : '무료';
 const ACCOUNT = {bank: '카카오뱅크', number: '3333-03-3090322', holder: '김승준'};
 const won = n => n.toLocaleString('ko-KR') + '원';
-const addQ = () => { const r = {s: 0, f4: 0, f9: 0, rv: 0, poster: 0, print: 0, idphoto: 0, rev: 0}; MENU.forEach(m => { const q = canAdd(m) && (S.add || {})[m.name] || 0; for (const k in m.add) r[k] += m.add[k] * q; }); return r; };
+const addQ = () => { const r = {s: 0, f4: 0, f9: 0, rv: 0, poster: 0, print: 0, idphoto: 0, rev: 0, let: 0}; MENU.forEach(m => { const q = canAdd(m) && (S.add || {})[m.name] || 0; for (const k in m.add) r[k] += m.add[k] * q; }); return r; };
 const extras = () => MENU.filter(m => canAdd(m) && (S.add || {})[m.name] > 0).map(m => ({name: m.name, qty: S.add[m.name], price: m.price, sum: m.price * S.add[m.name]})).concat(snsOn() ? [{name: SNS, qty: 1, price: 0, sum: 0}] : []);
 const amount = () => extras().reduce((a, e) => a + e.sum, 0);
 const total = () => layout().reduce((a, l) => a + l.n, 0);
@@ -579,6 +580,7 @@ function layout() {
     photos('print', B.print, '인화 추가'); photos('idphoto', B.idphoto, '증명/프로필'); frames('f4', B.f4, 4); frames('f9', B.f9, 9); posters('ps', B.poster);
   } else { photos('s', S.need.s, '기본 보정·인화'); frames('f4', S.need.f4, 4); frames('f9', S.need.f9, 9); }
   photos('xrev', a.rev, '리뷰 무료 보정', 'rev'); photos('xs', a.s, '추가 보정', 's'); photos('xprint', a.print, '추가 인화', 'print'); photos('xid', a.idphoto, '추가 증명/프로필', 'idphoto'); frames('xf4', a.f4, 4, 'f4'); frames('xf9', a.f9, 9, 'f9'); posters('xps', a.poster, 'poster'); frames('xrv', a.rv, 4, 'rv');
+  for (let f = 0; f < a.let; f++) { const no = a.let > 1 ? ' ' + (f + 1) : ''; L.push({k: 'xlet' + f, type: 'let', let: true, short: '레터링' + no, title: '레터링 & 드로잉' + no, base: '레터링 & 드로잉', from: i++, n: 1, extra: 'let', m: menuBy('let'), qty: 1}); }
   return L;
 }
 // 같은 프레임이 여러 개면 '추가 4컷 프레임 4개'로 묶음 (시트의 '구성' 칸은 100자까지)
@@ -761,14 +763,18 @@ function viewer(id, from) {
 
 /* ---- 최종 선택 ---- */
 const segIds = l => S.slots.slice(l.from, l.from + l.n);
+// 레터링은 다른 칸에 이미 넣은 사진에만. 그 사진이 다른 칸에서 모두 빠지면 레터링 칸에서도 빠짐
+const chosen = () => [...new Set(layout().filter(l => !l.let).flatMap(segIds).filter(Boolean))];
+function pruneLet() { const c = chosen(); let ch = false; layout().filter(l => l.let).forEach(l => { const id = S.slots[l.from]; if (id && !c.includes(id)) { S.slots[l.from] = null; ch = true; } }); if (ch) save(); }
 const usesOf = id => layout().filter(l => segIds(l).includes(id));
 function repick() { const y = scrollY; views.pick(); scrollTo(0, y); }
 // 사진 한 장 → 쓸 곳(여러 곳 가능)
 const XBTN = '<button class="mx" data-close aria-label="닫기">×</button>';
 function useSheet(id) {
   const L = layout(), y = layer.querySelector('.box.us')?.scrollTop || 0, a = S.add || {};
-  const row = (l, i) => { const v = segIds(l), on = v.includes(id), c = v.filter(Boolean).length, full = !on && c >= l.n;
-    return `<div class="urow"><button data-u="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}"${full ? ' disabled' : ''}><i class="cb">${ic.check}</i><span>${esc(l.title)}${l.extra ? `<small>${priceOf(l.m, l.qty)}</small>` : ''}</span><span class="q">${full ? '가득 참' : c + ' / ' + l.n}</span></button>${l.extra ? `<button class="del" data-del="${i}" aria-label="${esc(l.title)} ${l.type === 'f1' ? '1장 ' : ''}삭제">삭제</button>` : ''}</div>`; };
+  const can = chosen().includes(id), WAIT = '먼저 이 사진의 쓸 곳을 골라주세요';
+  const row = (l, i) => { const v = segIds(l), on = v.includes(id), c = v.filter(Boolean).length, wait = l.let && !can, full = !on && c >= l.n;
+    return `<div class="urow"><button data-u="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}"${full || wait ? ' disabled' : ''}><i class="cb">${ic.check}</i><span>${esc(l.title)}${l.extra ? `<small>${priceOf(l.m, l.qty)}${wait && !full ? ' · ' + WAIT : ''}</small>` : ''}</span><span class="q">${full ? '가득 참' : c + ' / ' + l.n}</span></button>${l.extra ? `<button class="del" data-del="${i}" aria-label="${esc(l.title)} ${l.type === 'f1' ? '1장 ' : ''}삭제">삭제</button>` : ''}</div>`; };
   const news = S.buy ? [] : [['f4', 4], ['f9', 9]].filter(([k]) => !S.need[k]);
   const own = L.map((l, i) => l.extra ? '' : row(l, i)).join('') + news.map(([k, n]) => `<button data-need="${k}"><i class="cb"></i><span>구매하신 ${n}컷 프레임에 쓰기</span><span class="q">칸 만들기</span></button>`).join('');
   const ext = L.map((l, i) => l.extra ? row(l, i) : '').join('');
@@ -776,7 +782,7 @@ function useSheet(id) {
     ${own ? `<div class="ulist">${own}</div>` : ''}
     ${ext ? `<p class="uh">추가한 칸</p><div class="ulist">${ext}</div>` : ''}
     <p class="uh">칸 추가하기 <span>누르면 칸이 생기고 이 사진이 들어가요</span></p>
-    <div class="ulist">${MENU.map((m, i) => m.add && !m.review && canAdd(m) && (a[m.name] || 0) < (m.max || 20) ? `<button data-new="${i}"><i class="cb plus">+</i><span>${esc(m.name)}${m.revisit || m.tag ? `<small>${esc(m.tag || m.note)}</small>` : ''}</span><span class="q">${priceOf(m)}</span></button>` : '').join('')}</div>
+    <div class="ulist">${MENU.map((m, i) => m.add && !m.review && canAdd(m) && (a[m.name] || 0) < (m.max || 20) ? `<button data-new="${i}"${m.letter && !can ? ' disabled' : ''}><i class="cb plus">+</i><span>${esc(m.name)}${m.revisit || m.tag || m.sub ? `<small>${esc(m.letter && !can ? WAIT : m.tag || m.sub || m.note)}</small>` : ''}</span><span class="q">${priceOf(m)}</span></button>` : '').join('')}</div>
     ${snsAsk() || revAsk() ? `<p class="uh">무료 혜택</p><div class="ulist">${revHtml()}${snsHtml()}</div>` : ''}
     ${amount() ? `<p class="usum"><span>추가 구매 합계</span><b>${won(amount())}</b></p>` : ''}
     <button class="pri" style="width:100%;margin-top:8px" data-close>완료</button></div></div>`;
@@ -793,11 +799,11 @@ function useSheet(id) {
 // 빈 칸 → 넣을 사진 고르기. 그 용도의 칸이 다 찰 때까지 이어서 고름
 function slotSheet(si) {
   const l = layout().find(x => si >= x.from && si < x.from + x.n), v = segIds(l);
-  const tabs = [['rec', '1순위', S.ranking], ['keep', '2순위', S.keep.filter(k => !S.ranking.includes(k))], ['all', '전체 사진', S.groups.flatMap(g => g.ids)]];
-  const cur = tabs.find(t => t[0] === ui.sheetTab && t[2].length) || tabs.find(t => t[2].length) || tabs[2], list = cur[2];
-  layer.innerHTML = `<div class="modal"><div class="box" role="dialog" aria-label="사진 넣기">${XBTN}<h3>${esc(l.title)}</h3><p class="small mut">${v.filter(Boolean).length} / ${l.n}장 · 넣을 사진을 눌러주세요</p>
+  const tabs = l.let ? [['used', '이미 고른 사진', chosen()]] : [['rec', '1순위', S.ranking], ['keep', '2순위', S.keep.filter(k => !S.ranking.includes(k))], ['all', '전체 사진', S.groups.flatMap(g => g.ids)]];
+  const cur = tabs.find(t => t[0] === ui.sheetTab && t[2].length) || tabs.find(t => t[2].length) || tabs[tabs.length - 1], list = cur[2];
+  layer.innerHTML = `<div class="modal"><div class="box" role="dialog" aria-label="사진 넣기">${XBTN}<h3>${esc(l.title)}</h3><p class="small mut">${v.filter(Boolean).length} / ${l.n}장 · ${l.let ? '이미 고른 사진 중에서 문구·그림을 넣을 사진을 눌러주세요' : '넣을 사진을 눌러주세요'}</p>
     <div class="tabs" role="tablist" style="margin-top:10px">${tabs.map(t => `<button role="tab" aria-selected="${t[0] === cur[0]}" class="${t[0] === cur[0] ? 'on' : ''}" data-st="${t[0]}"${t[2].length ? '' : ' disabled'}>${t[1]}${t[0] === 'all' ? '' : ' ' + t[2].length}</button>`).join('')}</div>
-    <div class="cands" style="margin:12px 0;height:52dvh;align-content:start;overflow:auto">${list.map((id, r) => `<div class="cand${v.includes(id) ? ' sel' : ''}" data-n="${v.indexOf(id) + 1}">${cur[0] === 'rec' ? `<span class="badge b2">${r === 0 && S.fin ? '우승' : r + 1 + '위'}</span>` : ''}${imgTag(P[id], 300)}<button class="hit" data-p="${esc(id)}" aria-label="이 사진 넣기"></button></div>`).join('')}</div>
+    <div class="cands" style="margin:12px 0;height:52dvh;align-content:start;overflow:auto">${list.map((id, r) => `<div class="cand${v.includes(id) ? ' sel' : ''}" data-n="${v.indexOf(id) + 1}">${cur[0] === 'rec' ? `<span class="badge b2">${r === 0 && S.fin ? '우승' : r + 1 + '위'}</span>` : ''}${imgTag(P[id], 300)}<button class="hit" data-p="${esc(id)}" aria-label="이 사진 넣기"></button>${l.let ? `<span class="uses">${usesOf(id).filter(u => !u.let).map(u => `<i>${esc(u.short)}</i>`).join('')}</span>` : ''}</div>`).join('') || '<p class="mut small" style="grid-column:1/-1">아직 고른 사진이 없어요. 보정·인화나 프레임 칸에 사진을 먼저 넣어주세요.</p>'}</div>
     <button class="ghost" style="width:100%" id="uc">닫기</button></div></div>`;
   layer.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { ui.sheetTab = b.dataset.st; slotSheet(si); }));
   layer.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
@@ -810,6 +816,7 @@ function slotSheet(si) {
 }
 views.pick = () => {
   if (S.slots.length !== total()) resize(() => {});
+  pruneLet();
   const N = total(), filled = S.slots.filter(Boolean).length, L = layout();
   const tabs = [['rec', '1순위', S.ranking], ['keep', '2순위', S.keep], ['all', '전체 사진', S.ids]];
   const cur = tabs.find(t => t[0] === ui.tab) || (S.ranking.length ? tabs[0] : tabs[2]);
@@ -818,8 +825,8 @@ views.pick = () => {
   const frame = l => `<div class="frame ${l.type}">${l.extra ? `<div class="fh"><div class="ft">${esc(l.title)}</div><b>${priceOf(l.m, l.qty)}</b><button class="del" data-drop="${l.k}" aria-label="${esc(l.title)} ${l.type === 'f1' ? '1장 ' : ''}삭제">${l.type === 'f1' && l.n > 1 ? '1장 삭제' : '삭제'}</button></div>` : `<div class="ft">${esc(l.title)}</div>`}<div class="fg">${segIds(l).map((id, j) => { const si = l.from + j;
     return id ? `<button class="slot full" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸 빼기"><span class="no">${j + 1}</span><span class="x" aria-hidden="true">×</span>${imgTag(P[id], 400)}</button>`
       : `<button class="slot next" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸에 사진 넣기">+</button>`; }).join('')}</div>
-    <p class="slotnote">${segIds(l).some(Boolean) ? '사진을 <b>한 번 더 누르면 빠져서</b> 다른 사진을 고를 수 있어요.' : '빈 칸을 누르면 사진을 넣을 수 있어요.'}</p>
-    ${l.raw ? '' : `<label class="note"><span>디자이너에게 요청하기 (선택)</span><textarea data-note="${l.k}" rows="2" maxlength="200" placeholder="보정할 때 디자이너에게 특히 요청하고 싶은 부분이 있다면 남겨주세요.">${esc(noteOf(l))}</textarea></label>`}</div>`;
+    <p class="slotnote">${segIds(l).some(Boolean) ? '사진을 <b>한 번 더 누르면 빠져서</b> 다른 사진을 고를 수 있어요.' : l.let ? '빈 칸을 누르면 <b>이미 고른 사진 중에서</b> 고를 수 있어요.' : '빈 칸을 누르면 사진을 넣을 수 있어요.'}</p>
+    ${l.raw ? '' : `<label class="note"><span>${l.let ? '넣을 문구·그림' : '디자이너에게 요청하기 (선택)'}</span><textarea data-note="${l.k}" rows="2" maxlength="200" placeholder="${l.let ? '넣고 싶은 문구나 그림을 적어주세요. 예) Happy Birthday 문구와 풍선 그림' : '보정할 때 디자이너에게 특히 요청하고 싶은 부분이 있다면 남겨주세요.'}">${esc(noteOf(l))}</textarea></label>`}</div>`;
   const use = (k, title, desc, cells, max) => `<div class="use"><div class="opt"><div class="ico" style="grid-template-columns:repeat(${cells},1fr)">${'<i></i>'.repeat(cells * cells)}</div>
     <div class="grow"><b>${title}</b><div class="mut small">${desc}</div></div>
     <div class="step"><button data-k="${k}" data-d="-1" aria-label="${title} 줄이기"${S.need[k] ? '' : ' disabled'}>−</button><b>${S.need[k]}</b><button data-k="${k}" data-d="1" aria-label="${title} 늘리기"${S.need[k] >= max ? ' disabled' : ''}>+</button></div></div>
@@ -886,7 +893,8 @@ function bindMenu(after) {
   app.querySelector('[data-sns]')?.addEventListener('click', () => { toggleSns(); after(); });
   app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const m = MENU[+b.dataset.m], d = +b.dataset.d;
     if (d < 0 && m.add) { const c = l => segIds(l).filter(Boolean).length, g = layout().filter(l => l.m === m); return askDrop(g.reduce((x, l) => c(l) <= c(x) ? l : x)); } // 사진이 가장 적은 칸부터
-    setAdd(m, d); after(); }));
+    setAdd(m, d); after();
+    if (m.letter) slotSheet(layout().filter(l => l.let).pop().from); })); // 담으면 바로 사진 고르기
   bindPay();
 }
 function bindPay() {
