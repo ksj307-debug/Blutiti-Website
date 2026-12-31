@@ -12,7 +12,7 @@ export const ORDER_ITEMS: readonly OrderItem[] = [
   { name: "사진 보정 추가 (1컷)", price: 15000 },
   { name: "사진 인화 추가 (1장)", price: 5000 },
   { name: "증명/프로필 사진 보정&인화", price: 15000, note: "파일명 아래 메모에 기입" },
-  { name: "4컷 프레임 (5x7인치 2장)", price: 20000, note: "파일명 아래 메모에 기입" },
+  { name: "4컷 프레임 (5x7인치 2장)", price: 15000, note: "파일명 아래 메모에 기입" },
   { name: "A3 디자인 포스터 (1세트 3장)", price: 40000 },
   { name: "원목액자 구매", price: 10000 },
   { name: "고화질 원본 구매", price: 20000 },
