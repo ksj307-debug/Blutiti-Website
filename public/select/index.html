@@ -86,6 +86,14 @@ label{display:block;font-weight:600;margin-bottom:6px}
 .arena{flex:1;display:grid;gap:6px;min-height:0;position:relative}
 .arena.n2{grid-template-columns:1fr 1fr}
 .arena.n3,.arena.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+@media (min-width:760px) and (min-aspect-ratio:1/1){ /* PC·가로 화면: 세로 사진을 한 줄로 */
+  .arena{width:100%;max-width:1500px;margin:0 auto}
+  .arena.n2{max-width:1000px}
+  .arena.n3{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr;max-width:1180px}
+  .arena.n4{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr}
+  .prow{width:100%;max-width:640px;margin-left:auto;margin-right:auto}
+  #match .tip{align-self:center}
+}
 .shot{position:relative;overflow:hidden;background:var(--photo);min-height:0;animation:pop .28s ease-out both}
 .shot:nth-child(2){animation-delay:.04s}.shot:nth-child(3){animation-delay:.08s}.shot:nth-child(4){animation-delay:.12s}
 @keyframes pop{from{transform:scale(.96);opacity:0}}
@@ -98,17 +106,20 @@ label{display:block;font-weight:600;margin-bottom:6px}
 .shot .tag{position:absolute;left:0;top:0;padding:4px 12px;font:600 13px/20px var(--f-sans);letter-spacing:0;z-index:1}
 .shot.kept{box-shadow:inset 0 0 0 3px var(--navy)}
 .shot.kept .tag{background:var(--navy);color:var(--paper)}
-.shot.won{box-shadow:inset 0 0 0 4px var(--cobalt)}
+.shot.won::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px var(--cobalt);pointer-events:none}
 .shot.won .tag{background:var(--cobalt);color:var(--on-cobalt);font-size:16px;padding:8px 16px}
 .shot.won img{animation:won .35s ease-out}
 .arena.decided .shot:not(.won){opacity:.35;transition:opacity .2s}
 @keyframes won{50%{transform:scale(1.03)}}
 .vsdot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:var(--cobalt);color:var(--on-cobalt);font:italic 300 19px/1 var(--f-display);display:grid;place-items:center;pointer-events:none}
-.mf{display:flex;gap:6px;padding-top:8px}
-.prow{display:flex;gap:6px;margin-top:8px}
-.prow button{min-height:48px}
+.prow{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:6px;margin-top:8px}
+.prow button{min-height:48px;padding:0 4px;font-size:14px;letter-spacing:0;white-space:nowrap}
+.mh .t{align-items:center}
+.mh .t button{min-height:44px;padding:0 14px;font-size:13px;letter-spacing:0;flex:none;white-space:nowrap}
+.mh .t h3{white-space:nowrap}
+.mh .t .small{margin-left:auto;flex:none}
 .prow .pri:disabled{opacity:.45}
-@media (max-height:700px){#match .tip{padding:6px 10px;font-size:12px;line-height:16px}#match .mh{padding-bottom:6px}#match .prow button,#match .mf button{min-height:44px}}
+@media (max-height:700px){#match .tip{padding:6px 10px;font-size:12px;line-height:16px}#match .mh{padding-bottom:6px}#match .prow button{min-height:44px}}
 button.keepall{min-height:48px;background:var(--paper);border-color:var(--navy);color:var(--navy);font-size:14px;letter-spacing:.02em}
 button.keepall.on{background:var(--navy);color:var(--paper)}
 .menu{border-top:1px solid var(--ink);padding-top:16px;display:grid;gap:4px}
@@ -125,7 +136,6 @@ button.keepall.on{background:var(--navy);color:var(--paper)}
 .tip{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:9px 12px;background:var(--sky);color:var(--navy);font-size:13px;line-height:19px}
 .tip b{flex:none;font:400 11px/19px var(--f-mono);letter-spacing:.12em;border:1px solid currentColor;padding:0 6px}
 @media (max-height:680px){.tip{padding:6px 10px;font-size:12px;line-height:17px}}
-.mf button{flex:1;min-height:46px;font-size:13px;padding:0 6px;letter-spacing:.02em;border-color:var(--line)}
 .chip{display:inline-flex;align-items:center;background:var(--sky);color:var(--navy);border-radius:999px;padding:0 8px;font:600 12px/20px var(--f-sans);letter-spacing:0}
 svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--paper);color:var(--ink);border:1px solid var(--ink);font:400 20px/30px var(--f-kr);padding:18px 26px;z-index:20;text-align:center;pointer-events:none;animation:toast 1.3s ease both;box-shadow:0 18px 40px rgba(28,27,25,.18)}
@@ -140,6 +150,32 @@ svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .viewer button.pri{border-color:var(--cobalt)}
 .viewer .mut{color:#b9b2a6}
 /* final pick */
+.guide{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.guide li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:18px 0;border-bottom:1px solid var(--line)}
+.guide .n{font:300 40px/1 var(--f-display);color:var(--navy);font-variant-numeric:lining-nums}
+.guide b{font:400 20px/30px var(--f-kr);letter-spacing:-.02em}
+.guide p{margin:2px 0 0;color:var(--mut)}
+.pcands{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pcands.long{max-height:62dvh;overflow-y:auto;overscroll-behavior:auto}
+.pcands .cand.sel{box-shadow:none}
+.pcands .cand.sel::after{content:"";background:none;box-shadow:inset 0 0 0 3px #3a52d6}
+.uses{position:absolute;left:3px;bottom:3px;right:3px;display:flex;flex-wrap:wrap;gap:2px;z-index:1;pointer-events:none}
+.uses i{font:600 11px/18px var(--f-sans);letter-spacing:0;background:var(--cobalt);color:var(--on-cobalt);padding:0 5px}
+.sec{border-top:1px solid var(--ink);padding-top:16px;margin-top:8px}
+.sec .opt{border:0;padding:12px 0 8px}
+.use{border-bottom:1px solid var(--line);padding-bottom:12px}
+.use .frame+.frame{margin-top:8px}
+.ulist{display:grid;gap:6px;margin:12px 0}
+.ulist button{width:100%;border-radius:0;justify-content:flex-start;text-align:left;min-height:52px;padding:8px 14px;gap:12px;border-color:var(--line);letter-spacing:0;font-size:15px;line-height:20px}
+.ulist button.on{border-color:var(--cobalt);background:var(--sky);color:var(--navy)}
+.ulist .cb{width:24px;height:24px;flex:none;border:1px solid var(--stone);display:grid;place-items:center;background:#fff}
+.ulist .cb svg{visibility:hidden}
+.ulist .on .cb{background:var(--cobalt);border-color:var(--cobalt);color:#fff}.ulist .on .cb svg{visibility:visible}
+.ulist .q{margin-left:auto;flex:none;font-size:13px}
+.sheet{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
+.sheet img{width:72px;height:96px;object-fit:cover;display:block}
+.modal .box{max-height:calc(100dvh - 40px);overflow-y:auto}
+@media (min-width:760px){.wrap.wide{max-width:960px}.wide .pcands{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .slots{display:grid;gap:12px}
 .frame{background:#fff;border:1px solid var(--line);padding:12px;color:#1c1b19}
 .frame .ft{font:400 11px/16px var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:#5f5a52;margin-bottom:8px}
@@ -163,7 +199,7 @@ svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .badge.b2{background:var(--sky);color:var(--navy)}
 .cand .hit{position:absolute;inset:0;background:none;border:0;border-radius:0;min-height:0;padding:0}
 .cand .zoom{position:absolute;right:4px;bottom:4px;width:34px;height:34px;min-height:34px;padding:0;background:var(--paper);border-color:var(--paper);color:var(--ink);z-index:2}
-.sticky{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--paper) 30%)}
+.sticky{position:sticky;bottom:0;z-index:3;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--paper) 30%)}
 .notice{border-top:1px solid var(--ink);border-bottom:1px solid var(--line);padding:14px 0;font-size:14px;line-height:24px}
 .notice li{margin:4px 0}
 .notice ul{margin:6px 0 0;padding-left:18px}
@@ -241,7 +277,6 @@ const addQ = () => { const a = S.add || {}, r = {s: 0, f4: 0}; MENU.forEach(m =>
 const extras = () => MENU.filter(m => (S.add || {})[m.name] > 0).map(m => ({name: m.name, qty: S.add[m.name], price: m.price, sum: m.price * S.add[m.name]}));
 const amount = () => extras().reduce((a, e) => a + e.sum, 0);
 const total = () => { const a = addQ(); return S.need.s + S.need.f4 * 4 + S.need.f9 * 9 + a.s + a.f4 * 4; };
-function syncSlots() { const N = total(); while (S.slots.length < N) S.slots.push(null); if (S.slots.length > N) S.slots.length = N; }
 
 /* ============ API (Apps Script / fetch / 데모) ============ */
 const gs = () => window.google && google.script && google.script.run;
@@ -449,9 +484,9 @@ function pick(winner) {
   if (c !== null) finalDone(c); else { save(); render(); }
 }
 function toFinal() {
-  ui.maxLeft = 0; const N = total(), ch = S.champs.slice();
+  ui.maxLeft = 0; const ch = S.champs.slice();
   S.keep = S.keep.filter(id => !ch.includes(id));
-  if (ch.length > N && ch.length > 1) {
+  if (ch.length > 1) {
     S.fin = newT(ch, {k2: true}); S.step = 'final';
     const c = settle(S.fin); if (c !== null) return finalDone(c);
     toast('<em>Final</em>1대1 본선 시작'); save(); render(); return;
@@ -463,18 +498,29 @@ function finalDone(champ) {
   S.ranking = [champ, ...S.champs.filter(i => i !== champ).sort((a, b) => (out[b] || 0) - (out[a] || 0))].filter(i => i && !passed.includes(i));
   fillSlots(); toast('<em>Best cut</em>본선 완료'); go('pick');
 }
+// 낱장(기본 보정·인화) 칸만 순위대로 미리 채움. 프레임 칸은 고객이 직접 채움
 function fillSlots() {
-  const N = total(), pool = [...S.ranking, ...S.keep.filter(k => !S.ranking.includes(k))];
-  S.slots = Array.from({length: N}, (_, i) => pool[i] || null);
+  const pool = [...S.ranking, ...S.keep.filter(k => !S.ranking.includes(k))]; let k = 0;
+  S.slots = Array.from({length: total()}, () => null);
+  layout().filter(l => l.type === 'f1').forEach(l => { for (let j = 0; j < l.n; j++) S.slots[l.from + j] = pool[k++] || null; });
+}
+// 수량이 바뀌어도 이미 넣은 사진은 같은 용도의 칸에 그대로 둠
+function resize(change) {
+  const keyed = () => { const c = {}; return layout().map(l => { const b = l.type + (l.extra ? 'x' : ''); c[b] = (c[b] || 0) + 1; return {...l, k: b + c[b]}; }); };
+  const old = {}; keyed().forEach(l => old[l.k] = S.slots.slice(l.from, l.from + l.n));
+  change();
+  const next = Array.from({length: total()}, () => null);
+  keyed().forEach(l => { const kept = (old[l.k] || []); const v = l.type === 'f1' && kept.length > l.n ? kept.filter(Boolean) : kept; for (let j = 0; j < l.n; j++) next[l.from + j] = v[j] || null; });
+  S.slots = next; save();
 }
 function layout() { // 슬롯 구성
   const L = []; let i = 0;
-  if (S.need.s) L.push({type: 'f1', title: '낱장 ' + S.need.s + '장', from: i, n: S.need.s}), i += S.need.s;
-  for (let f = 0; f < S.need.f4; f++) L.push({type: 'f4', title: '4컷 프레임' + (S.need.f4 > 1 ? ' ' + (f + 1) : ''), from: i, n: 4}), i += 4;
-  for (let f = 0; f < S.need.f9; f++) L.push({type: 'f9', title: '9컷 프레임' + (S.need.f9 > 1 ? ' ' + (f + 1) : ''), from: i, n: 9}), i += 9;
+  if (S.need.s) L.push({type: 'f1', title: '기본 보정·인화 ' + S.need.s + '장', short: '보정·인화', from: i, n: S.need.s}), i += S.need.s;
+  for (let f = 0; f < S.need.f4; f++) L.push({type: 'f4', short: '4컷' + (S.need.f4 > 1 ? ' ' + (f + 1) : ''), title: '4컷 프레임' + (S.need.f4 > 1 ? ' ' + (f + 1) : ''), from: i, n: 4}), i += 4;
+  for (let f = 0; f < S.need.f9; f++) L.push({type: 'f9', short: '9컷' + (S.need.f9 > 1 ? ' ' + (f + 1) : ''), title: '9컷 프레임' + (S.need.f9 > 1 ? ' ' + (f + 1) : ''), from: i, n: 9}), i += 9;
   const a = addQ();
-  if (a.s) L.push({type: 'f1', title: '추가 보정 ' + a.s + '장', from: i, n: a.s, extra: true}), i += a.s;
-  for (let f = 0; f < a.f4; f++) L.push({type: 'f4', title: '추가 4컷 프레임' + (a.f4 > 1 ? ' ' + (f + 1) : ''), from: i, n: 4, extra: true}), i += 4;
+  if (a.s) L.push({type: 'f1', short: '추가 보정', title: '추가 보정 ' + a.s + '장', from: i, n: a.s, extra: true}), i += a.s;
+  for (let f = 0; f < a.f4; f++) L.push({type: 'f4', short: '추가 4컷' + (a.f4 > 1 ? ' ' + (f + 1) : ''), title: '추가 4컷 프레임' + (a.f4 > 1 ? ' ' + (f + 1) : ''), from: i, n: 4, extra: true}), i += 4;
   return L;
 }
 const layoutText = () => layout().map(l => l.title).join(' + ');
@@ -492,7 +538,7 @@ views.intro = () => {
       <span class="vs">VS</span></div></div>
     <p class="display">Best <em>cut</em></p>
     <h1 style="margin-top:10px">베스트 컷 월드컵</h1>
-    <p class="mut">오늘 찍은 사진 중 가장 마음에 드는 컷을 게임처럼 골라보세요. 비슷한 포즈끼리 묶어 두 장씩 비교하면 금방 끝나요.</p>
+    <p class="mut">오늘 찍은 사진 중 가장 마음에 드는 컷을 게임처럼 골라보세요. 비슷한 포즈끼리 묶어 보여드려서 금방 끝나요.</p>
     <p class="small mut">지금은 <b>베타</b> 서비스예요. 사용하시다 불편한 점이 있으면 스튜디오로 편하게 알려주세요.</p>
     <div class="stack" style="margin-top:18px">
       ${S.ids.length ? `<div class="panel row"><div class="grow"><span class="display" style="font-size:40px">${S.ids.length}</span> <span class="mut">장의 사진을 불러왔어요</span></div></div>
@@ -516,21 +562,16 @@ views.loading = (msg = '사진을 불러오는 중이에요', pct) => {
 };
 
 views.setup = () => {
-  const N = total();
-  const opt = (k, title, desc, cells, max) => `<div class="opt"><div class="ico" style="grid-template-columns:repeat(${cells},1fr)">${'<i></i>'.repeat(cells * cells)}</div>
-    <div class="grow"><b>${title}</b><div class="mut small">${desc}</div></div>
-    <div class="step"><button data-k="${k}" data-d="-1" aria-label="${title} 줄이기">−</button><b>${S.need[k]}</b><button data-k="${k}" data-d="1" aria-label="${title} 늘리기"${S.need[k] >= max ? ' disabled' : ''}>+</button></div></div>`;
   app.innerHTML = `<div class="wrap screen"><div class="stack">
-    <div class="brand">Step 1 · 수량</div><h2>몇 장을 고를까요?</h2>
-    <p class="mut">낱장으로 받을 사진 수와, 4컷·9컷 프레임으로 만들 개수를 정해주세요.</p>
-    ${opt('s', '낱장 사진', '한 장씩 받는 베스트 컷', 1, 20)}
-    ${opt('f4', '4컷 프레임', '1개 = 사진 4장', 2, 5)}
-    ${opt('f9', '9컷 프레임', '1개 = 사진 9장', 3, 3)}
-    <div class="total"><span>총</span><b>${N}</b><span>장을 고르게 돼요</span>
-      <div class="small" style="width:100%">${N ? esc(layoutText()) : '최소 1장 이상 선택해 주세요'}</div></div>
-    <button class="pri" id="next"${N ? '' : ' disabled'}>비슷한 사진 묶기</button>
+    <div class="brand">Step 1 · 가이드</div><h2>이렇게 진행돼요</h2>
+    <ol class="guide">
+      <li><span class="n">1</span><div><b>비슷한 사진끼리 묶기</b><p>포즈·소품·구도가 비슷한 사진을 그룹으로 모아드려요.</p></div></li>
+      <li><span class="n">2</span><div><b>이상형 월드컵</b><p>그룹별로 마음에 드는 사진을 고르고, 16장 이하로 좁혀지면 1대1로 겨뤄요.</p></div></li>
+      <li><span class="n">3</span><div><b>다운로드 또는 보정·인화 선택</b><p>고른 사진을 바로 다운로드하거나, 구매하신 보정·인화 구성에 맞춰 어디에 쓸지 정해요.</p></div></li>
+    </ol>
+    <p class="small mut">몇 장을 쓸지는 마지막에 정하니 지금은 편하게 골라주세요. 중간에 나가도 이 기기에서 이어서 할 수 있어요.</p>
+    <button class="pri" id="next">비슷한 사진 묶기</button>
   </div></div>`;
-  app.querySelectorAll('.step button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; S.need[k] = Math.max(0, S.need[k] + +b.dataset.d); save(); views.setup(); }));
   $('#next').addEventListener('click', async () => {
     if (!S.groups.length) { views.loading('비슷한 포즈끼리 묶는 중이에요', 0); await buildGroups(p => { const b = $('.bar i'); if (b) b.style.width = Math.round(p * 100) + '%'; }); }
     go('groups');
@@ -544,8 +585,8 @@ views.groups = () => {
     <p class="mut">비슷한 포즈·소품·구도끼리 모았어요. 체크된 그룹으로 월드컵을 해요. 고르지 않아도 되는 그룹은 <b>체크를 해제</b>하면 더 빨리 끝나요.</p>
     <div class="row"><span class="small mut grow">${act.length} / ${S.groups.length}개 그룹 선택됨</span><button class="ghost" id="all" style="min-height:40px;font-size:13px">${act.length === S.groups.length ? '전체 해제' : '전체 선택'}</button></div>
     <div class="groups">${S.groups.map((g, i) => `<button class="gcard${g.skip ? ' off' : ''}" data-i="${i}" role="checkbox" aria-checked="${!g.skip}" aria-label="${i + 1}번 그룹 ${g.ids.length}장">${imgTag(P[g.ids[0]], 300)}<i class="cb">${ic.check}</i><span>${String(i + 1).padStart(2, '0')} · ${g.ids.length}</span></button>`).join('')}</div>
-    <div class="panel small">참여 사진 <b>${n}장</b> · <b>예선</b>에서는 4장씩 보며 마음에 드는 사진을 여러 장 골라요. 16장 이하로 좁혀지면 <b>1대1 본선</b>이 시작되고, 마지막에 총 <b>${total()}장</b>을 완성해요.</div>
-    <div class="sticky row"><button class="ghost" id="back">수량 변경</button><button class="pri grow" id="start"${act.length ? '' : ' disabled'}>월드컵 시작!</button></div>
+    <div class="panel small">참여 사진 <b>${n}장</b> · <b>예선</b>에서는 4장씩 보며 마음에 드는 사진을 여러 장 골라요. 16장 이하로 좁혀지면 <b>1대1 본선</b>이 시작돼요. 몇 장을 어디에 쓸지는 마지막에 정해요.</div>
+    <div class="sticky row"><button class="ghost" id="back">가이드 보기</button><button class="pri grow" id="start"${act.length ? '' : ' disabled'}>월드컵 시작!</button></div>
   </div></div>`;
   app.querySelectorAll('.gcard').forEach(b => b.addEventListener('click', () => { const g = S.groups[+b.dataset.i]; g.skip = !g.skip; save(); views.groups(); }));
   $('#all').addEventListener('click', () => { const on = act.length !== S.groups.length; S.groups.forEach(g => g.skip = !on); save(); views.groups(); });
@@ -559,20 +600,19 @@ function preView() {
   const act = S.groups.map((g, i) => i).filter(i => !S.groups[i].skip);
   app.innerHTML = `<div id="match">
     <div class="mh"><div class="t"><h3>${R.round > 1 ? '예선 ' + R.round + '차' : '예선 · ' + (act.indexOf(b.g) + 1) + '번 그룹'}</h3>
+      ${R.round > 1 ? '' : `<button class="ghost" id="skip">${ic.skip} 그룹 패스</button>`}
       <span class="small mut">${R.i + 1} / ${R.list.length}</span></div>
       <div class="bar"><i style="width:${Math.round(R.i / R.list.length * 100)}%"></i></div>
       <p class="small mut" style="margin:8px 0 0">마음에 드는 사진을 <b style="color:var(--cobalt)">모두</b> 눌러주세요 · 통과 ${R.out.length}장</p></div>
     <div class="arena n${h.length}">${h.map(id => { const on = ui.sel.includes(id); return `<div class="shot${on ? ' won' : ''}">
       ${imgTag(P[id], 900)}<span class="tag">${on ? '선택' : ''}</span><button class="hit" data-sel="${esc(id)}" aria-pressed="${on}" aria-label="이 사진 선택"></button>
       <div class="tools"><span></span><button data-zoom="${esc(id)}" aria-label="크게 보기">${ic.zoom}</button></div></div>`; }).join('')}</div>
-    <div class="prow"><button id="none">모두 패스</button><button class="pri grow" id="ok"></button></div>
-    <div class="mf"><button class="ghost" id="undo"${S.hist.length ? '' : ' disabled'}>${ic.undo} 되돌리기</button>
-      ${R.round > 1 ? '' : `<button class="ghost" id="skip">${ic.skip} 그룹 패스</button>`}</div>
+    <div class="prow"><button class="ghost" id="undo"${S.hist.length ? '' : ' disabled'}>${ic.undo} 되돌리기</button><button class="pri" id="ok"></button><button id="none">모두 패스</button></div>
     ${TIP}
   </div>`;
   const paint = () => {
     app.querySelectorAll('[data-sel]').forEach(x => { const on = ui.sel.includes(x.dataset.sel), sh = x.closest('.shot'); x.setAttribute('aria-pressed', on); sh.classList.toggle('won', on); sh.querySelector('.tag').textContent = on ? '선택' : ''; });
-    const ok = $('#ok'); ok.disabled = !ui.sel.length; ok.textContent = ui.sel.length ? ui.sel.length + '장 선택 · 다음' : '사진을 골라주세요';
+    const ok = $('#ok'); ok.disabled = !ui.sel.length; ok.textContent = ui.sel.length ? ui.sel.length + '장 선택' : '사진 선택';
   };
   paint();
   app.querySelectorAll('[data-sel]').forEach(x => x.addEventListener('click', () => { const id = x.dataset.sel; ui.sel = ui.sel.includes(id) ? ui.sel.filter(y => y !== id) : [...ui.sel, id]; paint(); }));
@@ -592,7 +632,8 @@ function matchView() {
   ui.maxLeft = Math.max(ui.maxLeft || 0, leftNow); const pct = 1 - leftNow / (ui.maxLeft || 1);
   app.innerHTML = `<div id="match">
     <div class="mh"><div class="t"><h3>본선 <span class="rn">${roundName(T)}</span></h3>
-      <span class="small mut">${S.champs.length}장 중 최고의 컷</span></div>
+      <button class="ghost" id="kl">2순위 <span class="chip">${S.keep.length + (ui.keepAll ? h.length - 1 : 0)}</span></button>
+      <span class="small mut">본선 ${S.champs.length}장</span></div>
       <div class="bar"><i style="width:${Math.round(pct * 100)}%"></i></div>
       <p class="small mut" style="margin:8px 0 0">${ui.keepAll ? '1순위로 올릴 사진을 눌러주세요. 나머지는 <b style="color:var(--navy)">2순위</b>로 담겨요.' : '마음에 드는 사진을 누르면 <b style="color:var(--cobalt)">1순위</b>로 올라가요'}</p></div>
     <div class="arena n${h.length}">${h.map(id => `<div class="shot">
@@ -600,9 +641,7 @@ function matchView() {
       <div class="tools"><span></span>
       <button data-zoom="${esc(id)}" aria-label="크게 보기">${ic.zoom}</button></div></div>`).join('')}
       ${h.length === 2 ? '<div class="vsdot">VS</div>' : ''}</div>
-    <div class="prow"><button id="none">모두 패스</button><button id="kb" class="keepall grow${ui.keepAll ? ' on' : ''}" aria-pressed="${!!ui.keepAll}">${ui.keepAll ? ic.check + '둘 다 킵 켜짐' : ic.keep + '둘 다 킵하기'}</button></div>
-    <div class="mf"><button class="ghost" id="undo"${S.hist.length ? '' : ' disabled'}>${ic.undo} 되돌리기</button>
-      <button class="ghost" id="kl">2순위 <span class="chip">${S.keep.length + (ui.keepAll ? h.length - 1 : 0)}</span></button></div>
+    <div class="prow"><button class="ghost" id="undo"${S.hist.length ? '' : ' disabled'}>${ic.undo} 되돌리기</button><button id="kb" class="keepall${ui.keepAll ? ' on' : ''}" aria-pressed="${!!ui.keepAll}">${ui.keepAll ? ic.check + '둘 다 킵 켜짐' : ic.keep + '둘 다 킵하기'}</button><button id="none">모두 패스</button></div>
     ${TIP}
   </div>`;
   app.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
@@ -622,7 +661,7 @@ function keepList() {
   const all = [...S.keep, ...(ui.keepSet || [])];
   layer.innerHTML = `<div class="modal" id="m"><div class="box"><h3>2순위 사진 ${all.length}장</h3>
     <p class="small mut">아깝게 떨어진 후보예요. 마지막 선택 화면에서 언제든 꺼내 쓸 수 있어요.</p>
-    <div class="cands" style="margin:12px 0;max-height:50dvh;overflow:auto">${all.map(id => `<div class="cand">${imgTag(P[id], 300)}</div>`).join('') || '<p class="small">아직 없어요. 대결 화면에서 사진 아래 <b>둘 다 킵하기</b>(4장일 땐 <b>모두 킵하기</b>)를 누른 뒤 1순위를 고르면, 나머지가 여기에 담겨요.</p>'}</div>
+    <div class="cands" style="margin:12px 0;max-height:50dvh;overflow:auto">${all.map(id => `<div class="cand">${imgTag(P[id], 300)}</div>`).join('') || '<p class="small">아직 없어요. 대결 화면에서 사진 아래 <b>둘 다 킵하기</b>를 누른 뒤 1순위를 고르면, 나머지가 여기에 담겨요.</p>'}</div>
     <button class="pri" style="width:100%" id="mc">닫기</button></div></div>`;
   $('#mc').addEventListener('click', () => layer.innerHTML = '');
 }
@@ -637,50 +676,90 @@ function viewer(id, from) {
   const T = S.fin;
   layer.innerHTML = `<div class="viewer" role="dialog" aria-label="크게 보기"><div class="img"><img src="${esc(big(p))}" alt="${esc(p.name)}" referrerpolicy="no-referrer" data-id="${esc(p.id)}" onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id='+this.dataset.id+'&sz=w1600'"></div>
     <div class="row"><button class="ghost grow" id="vc">닫기</button>${inMatch && T && heat(T).includes(id) ? '<button class="pri grow" id="vp">이 사진 선택</button>' : ''}${from === 'pre' ? `<button class="pri grow" id="vr">${ui.sel.includes(id) ? '선택 빼기' : '이 사진 선택'}</button>` : ''}
-    ${from === 'pick' ? `<button class="pri grow" id="vs">${S.slots.includes(id) ? '선택 빼기' : '선택하기'}</button>` : ''}</div>
+    ${from === 'pick' ? `<button class="pri grow" id="vs">쓸 곳 고르기</button>` : ''}</div>
     <p class="small mut" style="text-align:center;margin:6px 0 0">${esc(p.name)} · 두 손가락으로 확대할 수 있어요</p></div>`;
   $('#vc').addEventListener('click', () => layer.innerHTML = '');
   $('#vr')?.addEventListener('click', () => { layer.innerHTML = ''; ui.sel = ui.sel.includes(id) ? ui.sel.filter(y => y !== id) : [...ui.sel, id]; preView(); });
   $('#vp')?.addEventListener('click', () => { layer.innerHTML = ''; pick(id); });
-  $('#vs')?.addEventListener('click', () => { layer.innerHTML = ''; toggleSlot(id); });
+  $('#vs')?.addEventListener('click', () => useSheet(id));
 }
 
 /* ---- 최종 선택 ---- */
-function toggleSlot(id) {
-  const i = S.slots.indexOf(id);
-  if (i >= 0) S.slots[i] = null;
-  else { const e = S.slots.indexOf(null); if (e < 0) { toast('자리가 다 찼어요<br><span style="font-size:16px">위에서 한 장을 빼주세요</span>'); return; } S.slots[e] = id; }
-  save(); views.pick();
+const segIds = l => S.slots.slice(l.from, l.from + l.n);
+const usesOf = id => layout().filter(l => segIds(l).includes(id));
+function repick() { const y = scrollY; views.pick(); scrollTo(0, y); }
+// 사진 한 장 → 쓸 곳(여러 곳 가능)
+function useSheet(id) {
+  const L = layout();
+  layer.innerHTML = `<div class="modal"><div class="box" role="dialog" aria-label="쓸 곳 고르기"><div class="sheet">${imgTag(P[id], 300)}<div><h3>어디에 쓸까요?</h3><p class="small mut">같은 사진을 여러 곳에 함께 써도 괜찮아요.</p></div></div>
+    <div class="ulist">${L.map((l, i) => { const v = segIds(l), on = v.includes(id), c = v.filter(Boolean).length, full = !on && c >= l.n;
+      return `<button data-u="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}"${full ? ' disabled' : ''}><i class="cb">${ic.check}</i><span>${esc(l.title)}</span><span class="q">${full ? '가득 참' : c + ' / ' + l.n}</span></button>`; }).join('')}
+      ${S.need.f4 ? '' : '<button data-new="f4"><i class="cb"></i><span>4컷 프레임에 쓰기</span><span class="q">새로 만들기</span></button>'}</div>
+    <p class="small mut">가득 찼다면 아래 칸에서 사진을 빼거나 수량을 늘려주세요.</p>
+    <button class="pri" style="width:100%;margin-top:8px" id="uc">완료</button></div></div>`;
+  const put = l => { const at = segIds(l).indexOf(id); if (at >= 0) S.slots[l.from + at] = null; else { const e = segIds(l).indexOf(null); if (e >= 0) S.slots[l.from + e] = id; } save(); repick(); useSheet(id); };
+  layer.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', () => put(L[+b.dataset.u])));
+  layer.querySelector('[data-new]')?.addEventListener('click', () => { resize(() => { S.need.f4 = 1; }); put(layout().find(l => l.type === 'f4' && !l.extra)); });
+  $('#uc').addEventListener('click', () => layer.innerHTML = '');
+}
+// 빈 칸 → 넣을 사진 고르기. 그 용도의 칸이 다 찰 때까지 이어서 고름
+function slotSheet(si) {
+  const l = layout().find(x => si >= x.from && si < x.from + x.n), v = segIds(l);
+  let list = [...S.ranking, ...S.keep.filter(k => !S.ranking.includes(k))]; if (!list.length) list = S.groups.flatMap(g => g.ids);
+  layer.innerHTML = `<div class="modal"><div class="box" role="dialog" aria-label="사진 넣기"><h3>${esc(l.title)}</h3><p class="small mut">${v.filter(Boolean).length} / ${l.n}장 · 넣을 사진을 눌러주세요</p>
+    <div class="cands" style="margin:12px 0;max-height:56dvh;overflow:auto">${list.map(id => `<div class="cand${v.includes(id) ? ' sel' : ''}" data-n="${v.indexOf(id) + 1}">${imgTag(P[id], 300)}<button class="hit" data-p="${esc(id)}" aria-label="이 사진 넣기"></button></div>`).join('')}</div>
+    <button class="ghost" style="width:100%" id="uc">닫기</button></div></div>`;
+  layer.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.p, at = v.indexOf(id), y = layer.querySelector('.cands').scrollTop;
+    if (at >= 0) S.slots[l.from + at] = null; else S.slots[S.slots[si] ? l.from + v.indexOf(null) : si] = id;
+    save(); repick(); const e = segIds(l).indexOf(null);
+    if (e < 0) layer.innerHTML = ''; else { slotSheet(l.from + e); layer.querySelector('.cands').scrollTop = y; }
+  }));
+  $('#uc').addEventListener('click', () => layer.innerHTML = '');
 }
 views.pick = () => {
-  const N = total(), filled = S.slots.filter(Boolean).length, nextE = S.slots.indexOf(null);
+  if (S.slots.length !== total()) resize(() => {});
+  const N = total(), filled = S.slots.filter(Boolean).length, L = layout();
   const tabs = [['rec', '1순위', S.ranking], ['keep', '2순위', S.keep], ['all', '전체 사진', S.ids]];
-  const cur = tabs.find(t => t[0] === ui.tab) || tabs[0];
-  let list = cur[2];
-  if (cur[0] === 'all') list = S.groups.flatMap(g => g.ids);
-  app.innerHTML = `<div class="wrap screen"><div class="stack">
-    <div class="brand">Step 4 · 최종 선택</div><h2>${filled} / ${N}장 완성</h2>
-    <p class="mut small">1순위부터 순서대로 미리 채워뒀어요. 칸을 누르면 빠지고, 아래 사진을 누르면 빈 칸에 들어가요.</p>
+  const cur = tabs.find(t => t[0] === ui.tab) || (S.ranking.length ? tabs[0] : tabs[2]);
+  const list = cur[0] === 'all' ? S.groups.flatMap(g => g.ids) : cur[2];
+  const oldTop = $('.pcands')?.scrollTop || 0;
+  const frame = l => `<div class="frame ${l.type}"><div class="ft">${esc(l.title)}</div><div class="fg">${segIds(l).map((id, j) => { const si = l.from + j;
+    return id ? `<button class="slot full" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸 빼기"><span class="no">${j + 1}</span>${imgTag(P[id], 400)}</button>`
+      : `<button class="slot next" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸에 사진 넣기">+</button>`; }).join('')}</div></div>`;
+  const use = (k, title, desc, cells, max) => `<div class="use"><div class="opt"><div class="ico" style="grid-template-columns:repeat(${cells},1fr)">${'<i></i>'.repeat(cells * cells)}</div>
+    <div class="grow"><b>${title}</b><div class="mut small">${desc}</div></div>
+    <div class="step"><button data-k="${k}" data-d="-1" aria-label="${title} 줄이기"${S.need[k] ? '' : ' disabled'}>−</button><b>${S.need[k]}</b><button data-k="${k}" data-d="1" aria-label="${title} 늘리기"${S.need[k] >= max ? ' disabled' : ''}>+</button></div></div>
+    ${L.filter(l => !l.extra && l.type === {s: 'f1', f4: 'f4', f9: 'f9'}[k]).map(frame).join('')}</div>`;
+  const ex = L.filter(l => l.extra);
+  app.innerHTML = `<div class="wrap wide screen"><div class="stack">
+    <div class="brand">Step 4 · 최종 선택</div><h2>고른 사진을 어디에 쓸까요?</h2>
+    <p class="mut small">사진을 누르면 쓸 곳을 고를 수 있어요. 낱장으로 인화할 사진을 4컷 프레임에 <b>한 번 더 써도</b> 괜찮아요.</p>
+    <div class="tabs" role="tablist">${tabs.map(t => `<button role="tab" aria-selected="${t[0] === cur[0]}" class="${t[0] === cur[0] ? 'on' : ''}" data-tab="${t[0]}">${t[1]} ${t[0] === 'all' ? '' : t[2].length}</button>`).join('')}</div>
+    <div class="cands pcands${list.length > 20 ? ' long' : ''}">${list.map((id, r) => { const u = usesOf(id);
+      return `<div class="cand${u.length ? ' sel' : ''}">${cur[0] === 'rec' ? `<span class="badge b2">${r === 0 && S.fin ? '우승' : r + 1 + '위'}</span>` : ''}${imgTag(P[id], 300)}
+      <span class="uses">${u.map(l => `<i>${esc(l.short)}</i>`).join('')}</span>
+      <button class="hit" data-c="${esc(id)}" aria-label="이 사진을 쓸 곳 고르기"></button></div>`; }).join('') || '<p class="mut small" style="grid-column:1/-1">아직 사진이 없어요.</p>'}</div>
+    <button class="ghost" id="dlonly">${ic.dl} 보정·인화 없이 다운로드만 하기</button>
     ${TIP}
-    <div class="slots">${layout().map(l => `<div class="frame ${l.type}"><div class="ft">${esc(l.title)}</div><div class="fg">${
-      Array.from({length: l.n}, (_, j) => { const si = l.from + j, id = S.slots[si];
-        return id ? `<button class="slot full" data-slot="${si}" aria-label="${si + 1}번 칸 빼기"><span class="no">${si + 1}</span>${imgTag(P[id], 400)}</button>`
-          : `<button class="slot${si === nextE ? ' next' : ''}" data-slot="${si}" aria-label="${si + 1}번 빈 칸">${si + 1}</button>`; }).join('')}</div></div>`).join('')}</div>
-    <div class="tabs" role="tablist">${tabs.map(t => `<button role="tab" class="${t[0] === cur[0] ? 'on' : ''}" data-tab="${t[0]}">${t[1]} ${t[0] === 'all' ? '' : t[2].length}</button>`).join('')}</div>
-    <div class="cands">${list.map((id, r) => { const si = S.slots.indexOf(id);
-      return `<div class="cand${si >= 0 ? ' sel' : ''}" data-n="${si + 1}">${cur[0] === 'rec' ? `<span class="badge">${r === 0 && S.fin ? '우승' : r + 1 + '위'}</span>` : cur[0] === 'keep' ? '<span class="badge b2">2순위</span>' : S.champs.includes(id) ? '<span class="badge">본선</span>' : S.keep.includes(id) ? '<span class="badge b2">2순위</span>' : ''}${imgTag(P[id], 300)}
-      <button class="hit" data-c="${esc(id)}" aria-label="선택"></button>
-      <button class="zoom" data-z="${esc(id)}" aria-label="크게 보기">${ic.zoom}</button></div>`; }).join('') || '<p class="mut small">아직 사진이 없어요.</p>'}</div>
+    <section class="sec"><div class="brand">Use · 쓸 곳</div><h3>구매하신 구성에 맞춰 정해주세요</h3>
+      <p class="small mut">빈 칸을 누르면 사진을 넣고, 사진이 든 칸을 누르면 빠져요.</p>
+      ${use('s', '기본 보정·인화', '사진 1장씩', 1, 20)}
+      ${use('f4', '4컷 프레임', '1개 = 사진 4장', 2, 5)}
+      ${use('f9', '9컷 프레임', '1개 = 사진 9장', 3, 3)}
+      ${ex.length ? `<div class="slots" style="margin-top:12px">${ex.map(frame).join('')}</div>` : ''}</section>
     ${menuHtml()}
-    <div class="sticky row"><button class="ghost" id="re">다시 하기</button><button class="pri grow" id="done"${filled === N ? '' : ' disabled'}>${filled === N ? '셀렉 완료' : (N - filled) + '장 더 골라주세요'}</button></div>
+    <div class="sticky row"><button class="ghost" id="re">다시 하기</button><button class="pri grow" id="done"${N && filled === N ? '' : ' disabled'}>${!N ? '쓸 곳을 정해주세요' : filled === N ? N + '장 셀렉 완료' : '빈 칸 ' + (N - filled) + '개를 채워주세요'}</button></div>
   </div></div>`;
-  app.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.slot; if (S.slots[i]) { S.slots[i] = null; save(); views.pick(); } }));
-  app.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { ui.tab = b.dataset.tab; views.pick(); }));
-  app.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => toggleSlot(b.dataset.c)));
-  app.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => viewer(b.dataset.z, 'pick')));
+  $('.pcands').scrollTop = oldTop;
+  app.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.slot; if (S.slots[i]) { S.slots[i] = null; save(); repick(); } else slotSheet(i); }));
+  app.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { ui.tab = b.dataset.tab; $('.pcands').scrollTop = 0; repick(); }));
+  app.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => useSheet(b.dataset.c)));
+  app.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; resize(() => { S.need[k] = Math.max(0, S.need[k] + +b.dataset.d); }); repick(); }));
+  $('#dlonly').addEventListener('click', () => { S.dlAll = true; go('download'); });
   $('#re').addEventListener('click', () => confirmBox('처음부터 다시 할까요?', '그룹 묶음은 그대로 두고, 월드컵을 다시 시작해요.', '다시 하기', () => { S.champs = []; S.keep = []; S.fin = null; S.ranking = []; S.slots = []; S.hist = []; S.pre = null; go('groups'); }));
-  $('#done').addEventListener('click', () => go('done'));
-  bindMenu(() => { syncSlots(); save(); const y = scrollY; views.pick(); scrollTo(0, y); });
+  $('#done').addEventListener('click', () => { S.dlAll = false; go('done'); });
+  bindMenu(repick);
 };
 function payHtml() {
   const A = amount(); if (!A) return '';
@@ -695,23 +774,28 @@ function payHtml() {
 function menuHtml() {
   const a = S.add || {};
   return `<section class="menu" aria-label="추가 구매"><div class="brand">Add-on · 추가 구매</div><h3>더 고르고 싶으신가요?</h3>
-    <p class="small mut">보정 추가나 4컷 프레임을 담으면 위에 고를 칸이 바로 늘어나요.</p>
+    <p class="small mut">보정 추가나 4컷 프레임을 담으면 위 '쓸 곳'에 칸이 바로 늘어나요.</p>
     ${MENU.map((m, i) => `<div class="mrow${m.add ? ' main' : ''}"><div class="grow"><b>${esc(m.name)}</b><div class="small mut">${won(m.price)}${m.note ? ' · ' + esc(m.note) : ''}</div></div>
       <div class="step"><button type="button" data-m="${i}" data-d="-1" aria-label="${esc(m.name)} 빼기"${a[m.name] ? '' : ' disabled'}>−</button><b>${a[m.name] || 0}</b><button type="button" data-m="${i}" data-d="1" aria-label="${esc(m.name)} 담기">+</button></div></div>`).join('')}
     ${payHtml()}</section>`;
 }
 function bindMenu(after) {
-  app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const m = MENU[+b.dataset.m]; S.add = S.add || {}; S.add[m.name] = Math.max(0, Math.min(20, (S.add[m.name] || 0) + +b.dataset.d)); after(); }));
+  app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const m = MENU[+b.dataset.m]; resize(() => { S.add = {...S.add}; S.add[m.name] = Math.max(0, Math.min(20, (S.add[m.name] || 0) + +b.dataset.d)); }); after(); }));
   bindPay();
 }
 function bindPay() {
   app.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => { const m = b.closest('.pay').querySelector('.cpm'); try { await navigator.clipboard.writeText(b.dataset.copy); m.textContent = '계좌번호를 복사했어요.'; } catch (e) { m.textContent = '복사가 안 되면 길게 눌러 복사해 주세요: ' + b.dataset.copy; } }));
 }
 
+const useName = i => { const l = layout().find(x => i >= x.from && i < x.from + x.n); return l ? l.short : ''; };
+const usedHtml = () => `<div class="cands">${S.slots.map((id, i) => `<div class="cand">${imgTag(P[id], 300)}<span class="badge">${i + 1}</span><span class="uses"><i>${esc(useName(i))}</i></span></div>`).join('')}</div>`;
+// 다운로드 목록: 같은 사진은 한 번만
+const dlIds = () => S.dlAll ? (S.ranking.length ? S.ranking : S.keep) : [...new Set(S.slots.filter(Boolean))];
+
 views.done = () => {
   app.innerHTML = `<div class="wrap screen"><div class="stack">
     <div class="brand">Selected</div><p class="display">${total()} <em>cuts</em></p><h1>베스트 컷 셀렉 완료</h1>
-    <div class="cands">${S.slots.map((id, i) => `<div class="cand">${imgTag(P[id], 300)}<span class="badge">${i + 1}</span></div>`).join('')}</div>
+    ${usedHtml()}
     <p class="mut small">${esc(layoutText())}</p>
     <button class="pri" id="req">전문가에게 보정·인화 요청하기</button>
     <button id="dl">${ic.dl} 사진 바로 다운로드</button>
@@ -726,23 +810,23 @@ views.download = () => {
   app.innerHTML = `<div class="wrap screen"><div class="stack">
     <div class="brand">Download</div><h2>원본 사진 받기</h2>
     <p class="mut small">각 사진의 <b>저장</b>을 누르면 구글 드라이브 원본이 열려요. 구글 로그인이 필요할 수 있어요.</p>
-    ${S.slots.map((id, i) => { const p = P[id]; return `<div class="dl">${imgTag(p, 200)}<div><b>${i + 1}번</b><div class="small mut">${esc(p.name)}</div></div>
+    ${dlIds().map((id, i) => { const p = P[id]; return `<div class="dl">${imgTag(p, 200)}<div><b>${i + 1}번</b><div class="small mut">${esc(p.name)}</div></div>
       ${demo ? '<span class="small mut">데모</span>' : `<a href="https://drive.google.com/uc?export=download&id=${encodeURIComponent(p.id)}" rel="noopener">${ic.dl} 저장</a>`}</div>`; }).join('')}
     ${S.folder && !demo ? `<a href="https://drive.google.com/drive/folders/${encodeURIComponent(S.folder)}" rel="noopener">구글 드라이브 폴더 전체 열기</a>` : ''}
     <button id="cp">선택한 파일 이름 복사</button><div class="small mut" id="cpm"></div>
     <button class="pri" id="req">보정·인화도 요청하기</button>
     <button class="ghost" id="back">뒤로</button>
   </div></div>`;
-  $('#cp').addEventListener('click', async () => { const t = S.slots.map((id, i) => (i + 1) + '. ' + P[id].name).join('\n'); try { await navigator.clipboard.writeText(t); $('#cpm').textContent = '복사했어요.'; } catch (e) { $('#cpm').textContent = t; } });
-  $('#req').addEventListener('click', () => go('request'));
-  $('#back').addEventListener('click', () => go('done'));
+  $('#cp').addEventListener('click', async () => { const t = dlIds().map((id, i) => (i + 1) + '. ' + P[id].name).join('\n'); try { await navigator.clipboard.writeText(t); $('#cpm').textContent = '복사했어요.'; } catch (e) { $('#cpm').textContent = t; } });
+  $('#req').addEventListener('click', () => { const all = S.dlAll; S.dlAll = false; go(all ? 'pick' : 'request'); });
+  $('#back').addEventListener('click', () => go(S.dlAll ? 'pick' : 'done'));
 };
 
 views.request = () => {
   const f = S.form;
   app.innerHTML = `<div class="wrap screen"><form class="stack" id="rf" novalidate>
     <div class="brand">Retouch · Print</div><h2>전문가에게 맡기기</h2>
-    <div class="cands">${S.slots.map((id, i) => `<div class="cand">${imgTag(P[id], 300)}<span class="badge">${i + 1}</span></div>`).join('')}</div>
+    ${usedHtml()}
     <div><label for="nm">예약자 이름</label><input type="text" id="nm" autocomplete="name" value="${esc(f.nm)}"></div>
     <div><label for="ph">연락처</label><input type="tel" id="ph" autocomplete="tel" placeholder="010-0000-0000" value="${esc(f.ph)}"></div>
     <div><label>요청 내용</label><div class="seg">
@@ -773,7 +857,7 @@ views.request = () => {
     if (!F.ok) return er.textContent = '안내 확인에 체크해 주세요.';
     const btn = $('#send'); btn.disabled = true; btn.textContent = '보내는 중...'; er.textContent = '';
     const payload = {folder: S.folder, name: F.nm.trim(), phone: F.ph.trim(), service: F.sv, address: F.sv === '보정+인화' ? F.ad.trim() : '', memo: F.mm.trim(),
-      layout: layoutText(), count: total(), extras: extras(), amount: amount(), photos: S.slots.map((id, i) => ({no: i + 1, id, name: P[id].name}))};
+      layout: layoutText(), count: total(), extras: extras(), amount: amount(), photos: S.slots.map((id, i) => ({no: i + 1, id, name: P[id].name + ' [' + useName(i) + ']'}))};
     try {
       if (demo) await new Promise(r => setTimeout(r, 600)); else { const r = await call('submitRequest', payload); if (!r || !r.ok) throw new Error(r && r.error || '전송 실패'); }
       S.sent = new Date().toLocaleString('ko-KR'); go('sent');
