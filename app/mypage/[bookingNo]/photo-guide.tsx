@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 
 /**
  * 사진 다운로드 방법 (2026-12-31): 구글 드라이브 버튼 바로 아래 [사진 다운로드 방법] → 팝업
- * - 탭: 휴대폰 / PC. 처음 열리는 탭은 지금 쓰는 기기에 맞춤 (터치 화면이면 휴대폰)
+ * - 탭: PC / 휴대폰. PC 로 받는 고객이 훨씬 많아 어떤 기기에서든 PC 가 먼저 열림 (2026-12-31. 예전: 휴대폰이 왼쪽, 기기에 맞는 탭이 먼저)
  * - 안내 사진: public/images/guide. 누를 곳의 노란 박스는 사진에 그려져 있고, 고객 이름이 든 파일명은 IMG_0000 으로 바꿔 둠
  * - 닫기: X 버튼, 바깥 누르기, Esc (<dialog> 기본 동작)
  */
@@ -40,8 +40,8 @@ const GUIDE: Record<Device, { label: string; steps: Step[]; notes: string[] }> =
     label: "PC",
     steps: [
       {
-        text: "화면 위쪽 폴더 이름 ‘Output’ 옆의 화살표를 눌러 주세요.",
-        shots: [{ src: `${DIR}/pc-1.webp`, w: 775, h: 138, alt: "구글 드라이브 위쪽의 폴더 이름 Output 과 아래 화살표" }],
+        text: "화면 위쪽 폴더 이름 ‘Output’ 오른쪽의 화살표를 눌러 주세요.",
+        shots: [{ src: `${DIR}/pc-1-arrow.webp`, w: 775, h: 138, alt: "구글 드라이브 위쪽, 폴더 이름 Output 오른쪽에 있는 아래 화살표" }],
       },
       {
         text: "메뉴에서 ‘다운로드(Download)’를 누르면 다운로드가 시작돼요.",
@@ -51,17 +51,17 @@ const GUIDE: Record<Device, { label: string; steps: Step[]; notes: string[] }> =
     notes: ["※전체 용량이 2GB가 넘으면 2GB 단위로 나뉘어 압축 파일 여러 개로 다운로드돼요."],
   },
 };
-const DEVICES: Device[] = ["mobile", "pc"];
+const DEVICES: Device[] = ["pc", "mobile"];
 
 export function PhotoGuide() {
   const ref = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const [device, setDevice] = useState<Device>("mobile");
+  const [device, setDevice] = useState<Device>("pc");
   const id = useId();
   const guide = GUIDE[device];
 
   const open = () => {
-    setDevice(window.matchMedia("(pointer: coarse)").matches ? "mobile" : "pc");
+    setDevice("pc");
     ref.current?.showModal();
     body.current?.scrollTo(0, 0);
   };
