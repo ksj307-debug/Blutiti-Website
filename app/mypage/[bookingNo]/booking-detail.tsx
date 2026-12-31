@@ -239,8 +239,10 @@ function PhotoBlock({
       <ShareButton url={downloadExpired ? null : photo} onResult={setShared} />
       {/* 베스트 컷 월드컵 (베타, 2026-12): 사진 링크가 드라이브 폴더이고 기간 안일 때만 */}
       {!downloadExpired && driveFolderId(photo) && (
-        <a className="btn mp-wide" href={`/select?f=${driveFolderId(photo)}`}>
-          베스트 컷 월드컵으로 고르기 <span className="badge">BETA</span>
+        <a className="btn mp-wide mp-cup" href={`/select?f=${driveFolderId(photo)}`}>
+          <TrophyIcon />
+          베스트 컷 월드컵
+          <span className="mp-cup-beta">BETA</span>
         </a>
       )}
       <div id={noteId} className="mp-photo-notes">
@@ -335,6 +337,17 @@ function ShareIcon() {
       <circle cx="6" cy="12" r="2.75" stroke="currentColor" strokeWidth="1.5" />
       <circle cx="18" cy="18.5" r="2.75" stroke="currentColor" strokeWidth="1.5" />
       <path d="M8.45 10.7 15.55 6.8M8.45 13.3l7.1 3.9" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** 트로피 (베스트 컷 월드컵 버튼. 단색 1.5px 선, 20px) */
+function TrophyIcon() {
+  return (
+    <svg className="mp-share-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 3.5h10v6a5 5 0 0 1-10 0z" />
+      <path d="M7 5.5H3.75v1.25A3.75 3.75 0 0 0 7.4 10.5M17 5.5h3.25v1.25a3.75 3.75 0 0 1-3.65 3.75" />
+      <path d="M12 14.5v3M9 17.5h6l.75 3h-7.5z" />
     </svg>
   );
 }
