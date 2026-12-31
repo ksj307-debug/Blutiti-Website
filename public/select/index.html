@@ -298,7 +298,9 @@ const MENU = [
   {name: '레터링 작업 (1컷)', price: 5000},
   {name: 'A3 디자인 포스터 (1세트 3장)', price: 40000, add: {poster: 1}, note: '1세트당 사진 3장 더 고를 수 있어요'},
   {name: '증명/프로필 사진 보정&인화', price: 15000, add: {idphoto: 1}, note: '1개당 사진 1장을 더 골라요'},
-  {name: '재방문 혜택 · 4컷 프레임 파일', price: 0, add: {rv: 1}, max: 1, revisit: true, note: '두 번째 이상 방문하신 고객에게만 제공돼요. 방문 이력을 확인한 뒤 적용해 드려요'}];
+  {name: '재방문 혜택 · 4컷 프레임 파일', price: 0, add: {rv: 1}, max: 1, revisit: true, note: '두 번째 이상 방문하신 고객에게만 제공돼요. 방문 이력을 확인한 뒤 적용해 드려요'},
+  {name: '네이버 리뷰 이벤트 · 보정 1컷 무료', price: 0, add: {rev: 1}, max: 1, review: true}]; // 구매 내역에 리뷰 이벤트가 없는 손님에게만 (아래 revHtml)
+const REVIEW_URL = 'https://m.place.naver.com/place/2039948985/review/visitor'; // lib/reviews.ts
 // SNS 활용 동의 → 고화질 원본 무료 (lib/options.ts FREE_BENEFITS sns). 구매 내역을 불러왔고 아직 동의하지 않은 손님에게만 보임
 const SNS = 'SNS 활용 동의 (고화질 원본 무료)', HQ = '고화질 원본 구매';
 const snsAsk = () => !!S.buy && S.buy.sns === false && !S.buy.items.some(x => x.name.includes(HQ));
@@ -306,14 +308,19 @@ const snsOn = () => snsAsk() && !!S.sns;
 const snsHtml = () => !snsAsk() ? '' : `<button type="button" class="sns${S.sns ? ' on' : ''}" data-sns role="checkbox" aria-checked="${!!S.sns}"><i class="cb">${ic.check}</i><span><b>SNS 활용에 동의하고 고화질 원본 무료로 받기</b><small>${S.sns ? '동의해 주셔서 감사해요. 보정·인화 요청을 보내시면 함께 접수돼요.' : '블루티티 SNS에 사진이 소개될 수 있어요. 동의는 선택이에요.'}</small></span><span class="q"><s>${won(MENU.find(m => m.name === HQ).price)}</s><b>무료</b></span></button>`;
 // 동의하면 유료 '고화질 원본 구매'는 필요 없으므로 담은 것에서 뺌
 const toggleSns = () => { S.sns = !S.sns; if (S.sns) S.add = {...S.add, [HQ]: 0}; save(); };
+// 네이버 리뷰 이벤트: 예약·셀렉 탭에서 신청하지 않은 손님에게 한 번 더 권유
+const REV = MENU.find(m => m.review);
+const revAsk = () => !!S.buy && S.buy.review === false;
+const revOn = () => revAsk() && !!(S.add || {})[REV.name];
+const revHtml = () => !revAsk() ? '' : `<button type="button" class="sns${revOn() ? ' on' : ''}" data-rev role="checkbox" aria-checked="${revOn()}"><i class="cb">${ic.check}</i><span><b>네이버 리뷰 남기고 사진 1장 무료 보정받기</b><small>${revOn() ? '사진 칸이 1장 늘었어요. 네이버 리뷰를 꼭 등록해 주세요.' : '네이버 리뷰를 등록하시면 1컷을 무료로 보정해서 고화질 원본으로 드려요.'}</small></span><span class="q"><s>${won(menuBy('s').price)}</s><b>무료</b></span></button>`;
 const menuBy = k => MENU.find(m => m.add && m.add[k]);
 // 예약에 재방문 혜택이 이미 들어 있으면 메뉴에서 숨김
-const canAdd = m => !(m.name === HQ && snsOn()) && !(m.revisit && S.buy && S.buy.items.some(x => /재방문/.test(x.name)));
+const canAdd = m => !(m.name === HQ && snsOn()) && !(m.review && !revAsk()) && !(m.revisit && S.buy && S.buy.items.some(x => /재방문/.test(x.name)));
 const priceOf = (m, n = 1) => m.price ? '+' + won(m.price * n) : '무료';
 const ACCOUNT = {bank: '카카오뱅크', number: '3333-03-3090322', holder: '김승준'};
 const won = n => n.toLocaleString('ko-KR') + '원';
-const addQ = () => { const r = {s: 0, f4: 0, f9: 0, rv: 0, poster: 0, print: 0, idphoto: 0}; MENU.forEach(m => { const q = (S.add || {})[m.name] || 0; for (const k in m.add) r[k] += m.add[k] * q; }); return r; };
-const extras = () => MENU.filter(m => (S.add || {})[m.name] > 0).map(m => ({name: m.name, qty: S.add[m.name], price: m.price, sum: m.price * S.add[m.name]})).concat(snsOn() ? [{name: SNS, qty: 1, price: 0, sum: 0}] : []);
+const addQ = () => { const r = {s: 0, f4: 0, f9: 0, rv: 0, poster: 0, print: 0, idphoto: 0, rev: 0}; MENU.forEach(m => { const q = canAdd(m) && (S.add || {})[m.name] || 0; for (const k in m.add) r[k] += m.add[k] * q; }); return r; };
+const extras = () => MENU.filter(m => canAdd(m) && (S.add || {})[m.name] > 0).map(m => ({name: m.name, qty: S.add[m.name], price: m.price, sum: m.price * S.add[m.name]})).concat(snsOn() ? [{name: SNS, qty: 1, price: 0, sum: 0}] : []);
 const amount = () => extras().reduce((a, e) => a + e.sum, 0);
 const total = () => layout().reduce((a, l) => a + l.n, 0);
 
@@ -571,7 +578,7 @@ function layout() {
     photos('s', B.pkg, '패키지 보정·인화'); photos('retouch', B.retouch, '보정 추가'); photos('review', B.review, '리뷰 무료 보정');
     photos('print', B.print, '인화 추가'); photos('idphoto', B.idphoto, '증명/프로필'); frames('f4', B.f4, 4); frames('f9', B.f9, 9); posters('ps', B.poster);
   } else { photos('s', S.need.s, '기본 보정·인화'); frames('f4', S.need.f4, 4); frames('f9', S.need.f9, 9); }
-  photos('xs', a.s, '추가 보정', 's'); photos('xprint', a.print, '추가 인화', 'print'); photos('xid', a.idphoto, '추가 증명/프로필', 'idphoto'); frames('xf4', a.f4, 4, 'f4'); frames('xf9', a.f9, 9, 'f9'); posters('xps', a.poster, 'poster'); frames('xrv', a.rv, 4, 'rv');
+  photos('xrev', a.rev, '리뷰 무료 보정', 'rev'); photos('xs', a.s, '추가 보정', 's'); photos('xprint', a.print, '추가 인화', 'print'); photos('xid', a.idphoto, '추가 증명/프로필', 'idphoto'); frames('xf4', a.f4, 4, 'f4'); frames('xf9', a.f9, 9, 'f9'); posters('xps', a.poster, 'poster'); frames('xrv', a.rv, 4, 'rv');
   return L;
 }
 // 같은 프레임이 여러 개면 '추가 4컷 프레임 4개'로 묶음 (시트의 '구성' 칸은 100자까지)
@@ -769,8 +776,8 @@ function useSheet(id) {
     ${own ? `<div class="ulist">${own}</div>` : ''}
     ${ext ? `<p class="uh">추가한 칸</p><div class="ulist">${ext}</div>` : ''}
     <p class="uh">칸 추가하기 <span>누르면 칸이 생기고 이 사진이 들어가요</span></p>
-    <div class="ulist">${MENU.map((m, i) => m.add && canAdd(m) && (a[m.name] || 0) < (m.max || 20) ? `<button data-new="${i}"><i class="cb plus">+</i><span>${esc(m.name)}${m.revisit ? `<small>${esc(m.note)}</small>` : ''}</span><span class="q">${priceOf(m)}</span></button>` : '').join('')}</div>
-    ${snsAsk() ? `<p class="uh">무료 혜택</p><div class="ulist">${snsHtml()}</div>` : ''}
+    <div class="ulist">${MENU.map((m, i) => m.add && !m.review && canAdd(m) && (a[m.name] || 0) < (m.max || 20) ? `<button data-new="${i}"><i class="cb plus">+</i><span>${esc(m.name)}${m.revisit ? `<small>${esc(m.note)}</small>` : ''}</span><span class="q">${priceOf(m)}</span></button>` : '').join('')}</div>
+    ${snsAsk() || revAsk() ? `<p class="uh">무료 혜택</p><div class="ulist">${revHtml()}${snsHtml()}</div>` : ''}
     ${amount() ? `<p class="usum"><span>추가 구매 합계</span><b>${won(amount())}</b></p>` : ''}
     <button class="pri" style="width:100%;margin-top:8px" data-close>완료</button></div></div>`;
   layer.querySelector('.box').scrollTop = y;
@@ -778,6 +785,7 @@ function useSheet(id) {
   const put = l => { const at = segIds(l).indexOf(id); if (at >= 0) S.slots[l.from + at] = null; else { const e = segIds(l).indexOf(null); if (e >= 0) S.slots[l.from + e] = id; } save(); repick(); again(); };
   layer.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', () => put(L[+b.dataset.u])));
   layer.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => askDrop(L[+b.dataset.del], id, again)));
+  layer.querySelector('[data-rev]')?.addEventListener('click', () => { const l = layout().find(l => l.m === REV); if (l) return askDrop(l, id, again); setAdd(REV, 1); put(layout().find(l => l.m === REV)); });
   layer.querySelector('[data-sns]')?.addEventListener('click', () => { toggleSns(); repick(); again(); });
   layer.querySelectorAll('[data-need]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.need; resize(() => { S.need[k] = 1; }); put(layout().find(l => l.type === k && !l.extra)); }));
   layer.querySelectorAll('[data-new]').forEach(b => b.addEventListener('click', () => { const m = MENU[+b.dataset.new]; setAdd(m, 1); const l = layout().filter(l => l.m === m).pop(); if (l.type === 'f1' && segIds(l).includes(id)) { repick(); again(); } else put(l); }));
@@ -868,12 +876,13 @@ function menuHtml() {
   const a = S.add || {};
   return `<section class="menu" aria-label="추가 구매"><div class="brand">Add-on · 추가 구매</div><h3>더 고르고 싶으신가요?</h3>
     <p class="small mut">담으시면 위에 고를 칸이 바로 늘어나요.</p>
-    ${snsAsk() ? `<div class="ulist">${snsHtml()}</div>` : ''}
-    ${MENU.map((m, i) => !canAdd(m) ? '' : `<div class="mrow${m.add ? ' main' : ''}"><div class="grow"><b>${esc(m.name)}</b><div class="small mut">${m.price ? won(m.price) : '무료'}${m.note ? ' · ' + esc(m.note) : ''}</div></div>
+    ${snsAsk() || revAsk() ? `<div class="ulist">${revHtml()}${snsHtml()}</div>` : ''}
+    ${MENU.map((m, i) => m.review || !canAdd(m) ? '' : `<div class="mrow${m.add ? ' main' : ''}"><div class="grow"><b>${esc(m.name)}</b><div class="small mut">${m.price ? won(m.price) : '무료'}${m.note ? ' · ' + esc(m.note) : ''}</div></div>
       <div class="step"><button type="button" data-m="${i}" data-d="-1" aria-label="${esc(m.name)} 빼기"${a[m.name] ? '' : ' disabled'}>−</button><b>${a[m.name] || 0}</b><button type="button" data-m="${i}" data-d="1" aria-label="${esc(m.name)} 담기"${(a[m.name] || 0) >= (m.max || 20) ? ' disabled' : ''}>+</button></div></div>`).join('')}
     ${payHtml()}</section>`;
 }
 function bindMenu(after) {
+  app.querySelector('[data-rev]')?.addEventListener('click', () => { const l = layout().find(l => l.m === REV); if (l) return askDrop(l); setAdd(REV, 1); after(); });
   app.querySelector('[data-sns]')?.addEventListener('click', () => { toggleSns(); after(); });
   app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const m = MENU[+b.dataset.m], d = +b.dataset.d;
     if (d < 0 && m.add) { const c = l => segIds(l).filter(Boolean).length, g = layout().filter(l => l.m === m); return askDrop(g.reduce((x, l) => c(l) <= c(x) ? l : x)); } // 사진이 가장 적은 칸부터
@@ -975,6 +984,7 @@ views.sent = () => {
       <li>보정·인화 상품 구매 여부를 확인한 뒤, 추가 비용이 있으면 따로 연락드릴게요.</li>
       ${S.form.sv === '보정+인화' ? '<li>인화본은 5x7 종이 액자로 입력하신 주소에 보내드려요.</li>' : ''}
       <li>보정본을 받으신 뒤 1회 보완 요청이 가능해요.</li></ul></div>
+    ${revOn() ? `<div class="notice"><b>네이버 리뷰를 등록해 주세요</b><p class="small" style="margin:4px 0 0">리뷰 이벤트를 신청하셨어요. 리뷰를 등록하시면 1컷을 무료로 보정해 드려요.</p><a class="lnk" href="${REVIEW_URL}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 0">네이버 리뷰 쓰러 가기</a></div>` : ''}
     <button id="dl">${ic.dl} 원본도 다운로드하기</button>
     <p class="small mut">접수 시각 ${esc(S.sent || '')}</p>
   </div></div>`;
@@ -989,7 +999,7 @@ async function loadBuy(f) {
   let d = null, st = 0;
   try { const r = await fetch(API_URL + '/purchase?folder=' + encodeURIComponent(f), {credentials: 'same-origin'}); st = r.status; d = await r.json(); } catch (e) {}
   if (S.folder !== f) return;
-  if (d && d.ok) { ui.buyState = 'ok'; const nb = {items: d.items, need: d.need, sns: d.sns}; if (JSON.stringify(nb) !== JSON.stringify(S.buy)) resize(() => { S.buy = nb; }); }
+  if (d && d.ok) { ui.buyState = 'ok'; const nb = {items: d.items, need: d.need, sns: d.sns, review: d.review}; if (JSON.stringify(nb) !== JSON.stringify(S.buy)) resize(() => { S.buy = nb; }); }
   else ui.buyState = S.buy ? 'ok' : st === 401 ? 'login' : 'none';
   if (S.step === 'pick' && !layer.innerHTML) repick();
 }
