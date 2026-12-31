@@ -907,7 +907,7 @@ views.done = () => {
     <p class="mut small">${esc(layoutText())}</p>
     <button class="pri" id="req">전문가에게 보정·인화 요청하기</button>
     <button id="dl">${ic.dl} 사진 바로 다운로드</button>
-    <button class="ghost" id="edit">선택 다시 고치기</button>
+    <button class="ghost" id="edit">다시 선택 <span class="mut" style="font-weight:400">(전 페이지)</span></button>
   </div></div>`;
   $('#req').addEventListener('click', () => go('request'));
   $('#dl').addEventListener('click', () => go('download'));
