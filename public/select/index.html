@@ -124,6 +124,7 @@ button.keepall{min-height:48px;background:var(--paper);border-color:var(--navy);
 button.keepall.on{background:var(--navy);color:var(--paper)}
 .menu{border-top:1px solid var(--ink);padding-top:16px;display:grid;gap:4px}
 .mrow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}
+.tagn{color:var(--ink);font-weight:600}
 .mrow.main b{color:var(--cobalt)}
 .mrow .step b{font:600 16px var(--f-sans)}
 .pay{background:var(--paper2);border:1px solid var(--line);padding:16px;margin-top:10px}
@@ -292,7 +293,7 @@ const MENU = [
   {name: '사진 보정 추가 (1컷)', price: 15000, add: {s: 1}, note: '1개당 사진 1장 더 고를 수 있어요'},
   {name: '4컷 프레임 (5x7인치 2장)', price: 15000, add: {f4: 1}, note: '1개당 사진 4장 더 고를 수 있어요'},
   {name: '9컷 프레임 제작·인화', price: 25000, add: {f9: 1}, note: '1개당 사진 9장 더 고를 수 있어요'}, // 예약 가격표(lib/options.ts) 금액
-  {name: '사진 인화 추가 (1장)', price: 5000, add: {print: 1}, note: '1개당 인화할 사진 1장을 더 골라요'},
+  {name: '사진 인화 추가 (1장)', price: 5000, add: {print: 1}, tag: '보정 미포함', note: '1개당 인화할 사진 1장을 더 골라요'},
   {name: '원목액자 구매', price: 10000},
   {name: '고화질 원본 구매', price: 20000},
   {name: '레터링 작업 (1컷)', price: 5000},
@@ -571,7 +572,7 @@ function resize(change) {
 // 고를 칸 구성. 구매 내역(S.buy)을 불러왔으면 산 만큼, 아니면 고객이 직접 정한 수량(S.need). 추가 구매(extra)는 뒤에 붙음
 function layout() {
   const L = []; let i = 0; const B = S.buy && S.buy.need, a = addQ();
-  const photos = (k, n, name, extra) => { if (n) L.push({k, type: 'f1', short: name, title: name + ' ' + n + '장', from: i, n, extra, m: extra && menuBy(extra), qty: n}), i += n; };
+  const photos = (k, n, name, extra) => { const raw = k === 'print' || k === 'xprint'; if (n) L.push({k, raw, type: 'f1', short: name, title: name + ' ' + n + '장' + (raw ? ' (보정 미포함)' : ''), from: i, n, extra, m: extra && menuBy(extra), qty: n}), i += n; };
   const posters = (k, n, extra) => { for (let f = 0; f < n; f++) { const no = n > 1 ? ' ' + (f + 1) : '', b = (extra ? '추가 ' : '') + 'A3 포스터'; L.push({k: k + f, type: 'p3', short: (extra ? '추가 ' : '') + '포스터' + no, title: b + no, base: b, from: i, n: 3, extra, m: extra && menuBy(extra), qty: 1}); i += 3; } };
   const frames = (k, n, size, extra) => { for (let f = 0; f < n; f++) { const no = n > 1 ? ' ' + (f + 1) : '', x = extra === 'rv' ? '재방문 ' : extra ? '추가 ' : ''; L.push({k: k + f, type: 'f' + size, short: x + size + '컷' + no, title: x + size + '컷 프레임' + (extra === 'rv' ? ' 파일' : '') + no, base: x + size + '컷 프레임', from: i, n: size, extra, m: extra && menuBy(extra), qty: 1}); i += size; } };
   if (B) {
@@ -586,7 +587,7 @@ const layoutText = () => { const g = new Map(); layout().forEach(l => { const k 
 // 추가 구매: 칸 늘리기 / 고른 칸 하나 빼기. 뺄 때 다른 칸의 사진은 그대로 둠
 const setAdd = (m, d) => resize(() => { S.add = {...S.add, [m.name]: Math.max(0, Math.min(m.max || 20, ((S.add || {})[m.name] || 0) + d))}; });
 const noteOf = l => (S.notes || {})[l.k] || '';
-const notesText = () => layout().filter(l => noteOf(l).trim()).map(l => '[' + l.title + '] ' + noteOf(l).trim());
+const notesText = () => layout().filter(l => !l.raw && noteOf(l).trim()).map(l => '[' + l.title + '] ' + noteOf(l).trim());
 function dropExtra(l, id) {
   if (l.type !== 'f1' || l.n === 1) { const g = layout().filter(x => x.extra === l.extra), t = g.filter(x => x.k !== l.k).map(noteOf); S.notes = {...S.notes}; g.forEach((x, i) => S.notes[x.k] = t[i] || ''); }
   if (l.type === 'f1') { const v = segIds(l), at = v.indexOf(id); if (at >= 0 && !v.includes(null)) S.slots[l.from + at] = null; }
@@ -776,7 +777,7 @@ function useSheet(id) {
     ${own ? `<div class="ulist">${own}</div>` : ''}
     ${ext ? `<p class="uh">추가한 칸</p><div class="ulist">${ext}</div>` : ''}
     <p class="uh">칸 추가하기 <span>누르면 칸이 생기고 이 사진이 들어가요</span></p>
-    <div class="ulist">${MENU.map((m, i) => m.add && !m.review && canAdd(m) && (a[m.name] || 0) < (m.max || 20) ? `<button data-new="${i}"><i class="cb plus">+</i><span>${esc(m.name)}${m.revisit ? `<small>${esc(m.note)}</small>` : ''}</span><span class="q">${priceOf(m)}</span></button>` : '').join('')}</div>
+    <div class="ulist">${MENU.map((m, i) => m.add && !m.review && canAdd(m) && (a[m.name] || 0) < (m.max || 20) ? `<button data-new="${i}"><i class="cb plus">+</i><span>${esc(m.name)}${m.revisit || m.tag ? `<small>${esc(m.tag || m.note)}</small>` : ''}</span><span class="q">${priceOf(m)}</span></button>` : '').join('')}</div>
     ${snsAsk() || revAsk() ? `<p class="uh">무료 혜택</p><div class="ulist">${revHtml()}${snsHtml()}</div>` : ''}
     ${amount() ? `<p class="usum"><span>추가 구매 합계</span><b>${won(amount())}</b></p>` : ''}
     <button class="pri" style="width:100%;margin-top:8px" data-close>완료</button></div></div>`;
@@ -819,7 +820,7 @@ views.pick = () => {
     return id ? `<button class="slot full" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸 빼기"><span class="no">${j + 1}</span><span class="x" aria-hidden="true">×</span>${imgTag(P[id], 400)}</button>`
       : `<button class="slot next" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸에 사진 넣기">+</button>`; }).join('')}</div>
     <p class="slotnote">${segIds(l).some(Boolean) ? '사진을 <b>한 번 더 누르면 빠져서</b> 다른 사진을 고를 수 있어요.' : '빈 칸을 누르면 사진을 넣을 수 있어요.'}</p>
-    <label class="note"><span>디자이너에게 요청하기 (선택)</span><textarea data-note="${l.k}" rows="2" maxlength="200" placeholder="보정할 때 디자이너에게 특히 요청하고 싶은 부분이 있다면 남겨주세요.">${esc(noteOf(l))}</textarea></label></div>`;
+    ${l.raw ? '' : `<label class="note"><span>디자이너에게 요청하기 (선택)</span><textarea data-note="${l.k}" rows="2" maxlength="200" placeholder="보정할 때 디자이너에게 특히 요청하고 싶은 부분이 있다면 남겨주세요.">${esc(noteOf(l))}</textarea></label>`}</div>`;
   const use = (k, title, desc, cells, max) => `<div class="use"><div class="opt"><div class="ico" style="grid-template-columns:repeat(${cells},1fr)">${'<i></i>'.repeat(cells * cells)}</div>
     <div class="grow"><b>${title}</b><div class="mut small">${desc}</div></div>
     <div class="step"><button data-k="${k}" data-d="-1" aria-label="${title} 줄이기"${S.need[k] ? '' : ' disabled'}>−</button><b>${S.need[k]}</b><button data-k="${k}" data-d="1" aria-label="${title} 늘리기"${S.need[k] >= max ? ' disabled' : ''}>+</button></div></div>
@@ -877,7 +878,7 @@ function menuHtml() {
   return `<section class="menu" aria-label="추가 구매"><div class="brand">Add-on · 추가 구매</div><h3>더 고르고 싶으신가요?</h3>
     <p class="small mut">담으시면 위에 고를 칸이 바로 늘어나요.</p>
     ${snsAsk() || revAsk() ? `<div class="ulist">${revHtml()}${snsHtml()}</div>` : ''}
-    ${MENU.map((m, i) => m.review || !canAdd(m) ? '' : `<div class="mrow${m.add ? ' main' : ''}"><div class="grow"><b>${esc(m.name)}</b><div class="small mut">${m.price ? won(m.price) : '무료'}${m.note ? ' · ' + esc(m.note) : ''}</div></div>
+    ${MENU.map((m, i) => m.review || !canAdd(m) ? '' : `<div class="mrow${m.add ? ' main' : ''}"><div class="grow"><b>${esc(m.name)}</b><div class="small mut">${m.price ? won(m.price) : '무료'}${m.note ? ' · ' + esc(m.note) : ''}</div>${m.tag ? `<div class="small tagn">※ ${esc(m.tag)} · 보정도 원하시면 '사진 보정 추가'를 담아주세요</div>` : ''}</div>
       <div class="step"><button type="button" data-m="${i}" data-d="-1" aria-label="${esc(m.name)} 빼기"${a[m.name] ? '' : ' disabled'}>−</button><b>${a[m.name] || 0}</b><button type="button" data-m="${i}" data-d="1" aria-label="${esc(m.name)} 담기"${(a[m.name] || 0) >= (m.max || 20) ? ' disabled' : ''}>+</button></div></div>`).join('')}
     ${payHtml()}</section>`;
 }
