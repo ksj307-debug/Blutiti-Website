@@ -295,7 +295,7 @@ const MENU = [
   {name: '사진 인화 추가 (1장)', price: 5000, add: {print: 1}, tag: '보정 미포함', note: '1개당 인화할 사진 1장을 더 골라요'},
   {name: '원목액자 구매', price: 10000},
   {name: '고화질 원본 구매', price: 20000},
-  {name: '레터링 작업 (1컷)', price: 5000},
+  {name: '레터링 & 드로잉 (1컷)', price: 5000, add: {let: 1}, sub: '기념일 문구·그림 넣기', note: '기념일 문구나 그림을 사진에 넣어드려요. 4컷 프레임에 넣어도 가격은 같아요. 가성비 셀프촬영은 인화 없이 JPG 파일로만 제공돼요'},
   {name: 'A3 디자인 포스터 (1세트 3장)', price: 40000, add: {poster: 1}, note: '1세트당 사진 3장 더 고를 수 있어요'},
   {name: '증명/프로필 사진 보정&인화', price: 15000, add: {idphoto: 1}, note: '1개당 사진 1장을 더 골라요'},
   {name: '재방문 혜택 · 4컷 프레임 파일', price: 0, add: {rv: 1}, max: 1, revisit: true, note: '두 번째 이상 방문하신 고객에게만 제공돼요. 방문 이력을 확인한 뒤 적용해 드려요'},
@@ -319,7 +319,7 @@ const canAdd = m => !(m.name === HQ && snsOn()) && !(m.review && !revAsk()) && !
 const priceOf = (m, n = 1) => m.price ? '+' + won(m.price * n) : '무료';
 const ACCOUNT = {bank: '카카오뱅크', number: '3333-03-3090322', holder: '김승준'};
 const won = n => n.toLocaleString('ko-KR') + '원';
-const addQ = () => { const r = {s: 0, f4: 0, f9: 0, rv: 0, poster: 0, print: 0, idphoto: 0, rev: 0}; MENU.forEach(m => { const q = canAdd(m) && (S.add || {})[m.name] || 0; for (const k in m.add) r[k] += m.add[k] * q; }); return r; };
+const addQ = () => { const r = {s: 0, f4: 0, f9: 0, rv: 0, poster: 0, print: 0, idphoto: 0, rev: 0, let: 0}; MENU.forEach(m => { const q = canAdd(m) && (S.add || {})[m.name] || 0; for (const k in m.add) r[k] += m.add[k] * q; }); return r; };
 const extras = () => MENU.filter(m => canAdd(m) && (S.add || {})[m.name] > 0).map(m => ({name: m.name, qty: S.add[m.name], price: m.price, sum: m.price * S.add[m.name]})).concat(snsOn() ? [{name: SNS, qty: 1, price: 0, sum: 0}] : []);
 const amount = () => extras().reduce((a, e) => a + e.sum, 0);
 const total = () => layout().reduce((a, l) => a + l.n, 0);
@@ -578,7 +578,7 @@ function layout() {
     photos('s', B.pkg, '패키지 보정·인화'); photos('retouch', B.retouch, '보정 추가'); photos('review', B.review, '리뷰 무료 보정');
     photos('print', B.print, '인화 추가'); photos('idphoto', B.idphoto, '증명/프로필'); frames('f4', B.f4, 4); frames('f9', B.f9, 9); posters('ps', B.poster);
   } else { photos('s', S.need.s, '기본 보정·인화'); frames('f4', S.need.f4, 4); frames('f9', S.need.f9, 9); }
-  photos('xrev', a.rev, '리뷰 무료 보정', 'rev'); photos('xs', a.s, '추가 보정', 's'); photos('xprint', a.print, '추가 인화', 'print'); photos('xid', a.idphoto, '추가 증명/프로필', 'idphoto'); frames('xf4', a.f4, 4, 'f4'); frames('xf9', a.f9, 9, 'f9'); posters('xps', a.poster, 'poster'); frames('xrv', a.rv, 4, 'rv');
+  photos('xrev', a.rev, '리뷰 무료 보정', 'rev'); photos('xs', a.s, '추가 보정', 's'); photos('xprint', a.print, '추가 인화', 'print'); photos('xid', a.idphoto, '추가 증명/프로필', 'idphoto'); photos('xlet', a.let, '레터링 & 드로잉', 'let'); frames('xf4', a.f4, 4, 'f4'); frames('xf9', a.f9, 9, 'f9'); posters('xps', a.poster, 'poster'); frames('xrv', a.rv, 4, 'rv');
   return L;
 }
 // 같은 프레임이 여러 개면 '추가 4컷 프레임 4개'로 묶음 (시트의 '구성' 칸은 100자까지)
@@ -776,7 +776,7 @@ function useSheet(id) {
     ${own ? `<div class="ulist">${own}</div>` : ''}
     ${ext ? `<p class="uh">추가한 칸</p><div class="ulist">${ext}</div>` : ''}
     <p class="uh">칸 추가하기 <span>누르면 칸이 생기고 이 사진이 들어가요</span></p>
-    <div class="ulist">${MENU.map((m, i) => m.add && !m.review && canAdd(m) && (a[m.name] || 0) < (m.max || 20) ? `<button data-new="${i}"><i class="cb plus">+</i><span>${esc(m.name)}${m.revisit || m.tag ? `<small>${esc(m.tag || m.note)}</small>` : ''}</span><span class="q">${priceOf(m)}</span></button>` : '').join('')}</div>
+    <div class="ulist">${MENU.map((m, i) => m.add && !m.review && canAdd(m) && (a[m.name] || 0) < (m.max || 20) ? `<button data-new="${i}"><i class="cb plus">+</i><span>${esc(m.name)}${m.revisit || m.tag || m.sub ? `<small>${esc(m.tag || m.sub || m.note)}</small>` : ''}</span><span class="q">${priceOf(m)}</span></button>` : '').join('')}</div>
     ${snsAsk() || revAsk() ? `<p class="uh">무료 혜택</p><div class="ulist">${revHtml()}${snsHtml()}</div>` : ''}
     ${amount() ? `<p class="usum"><span>추가 구매 합계</span><b>${won(amount())}</b></p>` : ''}
     <button class="pri" style="width:100%;margin-top:8px" data-close>완료</button></div></div>`;
@@ -819,7 +819,7 @@ views.pick = () => {
     return id ? `<button class="slot full" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸 빼기"><span class="no">${j + 1}</span><span class="x" aria-hidden="true">×</span>${imgTag(P[id], 400)}</button>`
       : `<button class="slot next" data-slot="${si}" aria-label="${esc(l.title)} ${j + 1}번 칸에 사진 넣기">+</button>`; }).join('')}</div>
     <p class="slotnote">${segIds(l).some(Boolean) ? '사진을 <b>한 번 더 누르면 빠져서</b> 다른 사진을 고를 수 있어요.' : '빈 칸을 누르면 사진을 넣을 수 있어요.'}</p>
-    ${l.raw ? '' : `<label class="note"><span>디자이너에게 요청하기 (선택)</span><textarea data-note="${l.k}" rows="2" maxlength="200" placeholder="보정할 때 디자이너에게 특히 요청하고 싶은 부분이 있다면 남겨주세요.">${esc(noteOf(l))}</textarea></label>`}</div>`;
+    ${l.raw ? '' : `<label class="note"><span>${l.k === 'xlet' ? '넣을 문구·그림' : '디자이너에게 요청하기 (선택)'}</span><textarea data-note="${l.k}" rows="2" maxlength="200" placeholder="${l.k === 'xlet' ? '넣고 싶은 문구나 그림을 적어주세요. 예) 1번 사진에 Happy Birthday 문구' : '보정할 때 디자이너에게 특히 요청하고 싶은 부분이 있다면 남겨주세요.'}">${esc(noteOf(l))}</textarea></label>`}</div>`;
   const use = (k, title, desc, cells, max) => `<div class="use"><div class="opt"><div class="ico" style="grid-template-columns:repeat(${cells},1fr)">${'<i></i>'.repeat(cells * cells)}</div>
     <div class="grow"><b>${title}</b><div class="mut small">${desc}</div></div>
     <div class="step"><button data-k="${k}" data-d="-1" aria-label="${title} 줄이기"${S.need[k] ? '' : ' disabled'}>−</button><b>${S.need[k]}</b><button data-k="${k}" data-d="1" aria-label="${title} 늘리기"${S.need[k] >= max ? ' disabled' : ''}>+</button></div></div>
