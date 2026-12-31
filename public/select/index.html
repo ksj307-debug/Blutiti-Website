@@ -124,7 +124,6 @@ button.keepall{min-height:48px;background:var(--paper);border-color:var(--navy);
 button.keepall.on{background:var(--navy);color:var(--paper)}
 .menu{border-top:1px solid var(--ink);padding-top:16px;display:grid;gap:4px}
 .mrow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}
-.tagn{color:var(--ink);font-weight:600}
 .mrow.main b{color:var(--cobalt)}
 .mrow .step b{font:600 16px var(--f-sans)}
 .pay{background:var(--paper2);border:1px solid var(--line);padding:16px;margin-top:10px}
@@ -878,7 +877,7 @@ function menuHtml() {
   return `<section class="menu" aria-label="추가 구매"><div class="brand">Add-on · 추가 구매</div><h3>더 고르고 싶으신가요?</h3>
     <p class="small mut">담으시면 위에 고를 칸이 바로 늘어나요.</p>
     ${snsAsk() || revAsk() ? `<div class="ulist">${revHtml()}${snsHtml()}</div>` : ''}
-    ${MENU.map((m, i) => m.review || !canAdd(m) ? '' : `<div class="mrow${m.add ? ' main' : ''}"><div class="grow"><b>${esc(m.name)}</b><div class="small mut">${m.price ? won(m.price) : '무료'}${m.note ? ' · ' + esc(m.note) : ''}</div>${m.tag ? `<div class="small tagn">※ ${esc(m.tag)} · 보정도 원하시면 '사진 보정 추가'를 담아주세요</div>` : ''}</div>
+    ${MENU.map((m, i) => m.review || !canAdd(m) ? '' : `<div class="mrow${m.add ? ' main' : ''}"><div class="grow"><b>${esc(m.name)}</b><div class="small mut">${m.price ? won(m.price) : '무료'}${m.note ? ' · ' + esc(m.note) : ''}</div>${m.tag ? `<div class="small mut">※ ${esc(m.tag)} · 보정도 원하시면 '사진 보정 추가'를 담아주세요</div>` : ''}</div>
       <div class="step"><button type="button" data-m="${i}" data-d="-1" aria-label="${esc(m.name)} 빼기"${a[m.name] ? '' : ' disabled'}>−</button><b>${a[m.name] || 0}</b><button type="button" data-m="${i}" data-d="1" aria-label="${esc(m.name)} 담기"${(a[m.name] || 0) >= (m.max || 20) ? ' disabled' : ''}>+</button></div></div>`).join('')}
     ${payHtml()}</section>`;
 }
