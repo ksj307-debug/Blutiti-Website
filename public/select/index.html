@@ -155,7 +155,7 @@ svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .guide .n{font:300 40px/1 var(--f-display);color:var(--navy);font-variant-numeric:lining-nums}
 .guide b{font:400 20px/30px var(--f-kr);letter-spacing:-.02em}
 .guide p{margin:2px 0 0;color:var(--mut)}
-.pcands{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cands.pcands{grid-template-columns:repeat(4,minmax(0,1fr))}
 .pcands.long{max-height:62dvh;overflow-y:auto;overscroll-behavior:auto}
 .pcands .cand.sel{box-shadow:none}
 .pcands .cand.sel::after{content:"";background:none;box-shadow:inset 0 0 0 3px #3a52d6}
@@ -172,10 +172,12 @@ svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .ulist .cb svg{visibility:hidden}
 .ulist .on .cb{background:var(--cobalt);border-color:var(--cobalt);color:#fff}.ulist .on .cb svg{visibility:visible}
 .ulist .q{margin-left:auto;flex:none;font-size:13px}
+.buy{list-style:none;margin:10px 0;padding:0;border-top:1px solid var(--line)}
+.buy li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .sheet{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
 .sheet img{width:72px;height:96px;object-fit:cover;display:block}
 .modal .box{max-height:calc(100dvh - 40px);overflow-y:auto}
-@media (min-width:760px){.wrap.wide{max-width:960px}.wide .pcands{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (min-width:760px){.wrap.wide{max-width:960px}.wide .cands.pcands{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .slots{display:grid;gap:12px}
 .frame{background:#fff;border:1px solid var(--line);padding:12px;color:#1c1b19}
 .frame .ft{font:400 11px/16px var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:#5f5a52;margin-bottom:8px}
@@ -257,7 +259,7 @@ let S = null;            // 저장되는 진행 상태
 let P = {};              // id -> photo
 let demo = false, folderParam = '', ui = {tab: 'rec', zoomPick: null};
 const blank = () => ({v: 1, step: 'intro', folder: '', folderUrl: '', ids: [], need: {s: 2, f4: 0, f9: 0}, add: {},
-  groups: [], gi: 0, T: null, champs: [], keep: [], fin: null, ranking: [], slots: [], hist: [], form: {}, pre: null});
+  groups: [], gi: 0, T: null, champs: [], keep: [], fin: null, ranking: [], slots: [], hist: [], form: {}, pre: null, buy: null});
 const key = () => 'bt-select-' + (S.folder || 'none');
 function save() { try { localStorage.setItem(key(), JSON.stringify(S)); } catch (e) {} if (window.claude?.hot) {} }
 function load(folder) { try { const s = JSON.parse(localStorage.getItem('bt-select-' + folder)); if (s && s.v === 1) return s; } catch (e) {} return null; }
@@ -265,18 +267,19 @@ function load(folder) { try { const s = JSON.parse(localStorage.getItem('bt-sele
 const MENU = [
   {name: '사진 보정 추가 (1컷)', price: 15000, add: {s: 1}, note: '1개당 사진 1장 더 고를 수 있어요'},
   {name: '4컷 프레임 (5x7인치 2장)', price: 20000, add: {f4: 1}, note: '1개당 사진 4장 더 고를 수 있어요'},
-  {name: '사진 인화 추가 (1장)', price: 5000},
+  {name: '사진 인화 추가 (1장)', price: 5000, add: {print: 1}, note: '1개당 인화할 사진 1장을 더 골라요'},
   {name: '원목액자 구매', price: 10000},
   {name: '고화질 원본 구매', price: 20000},
   {name: '레터링 작업 (1컷)', price: 5000},
   {name: 'A3 디자인 포스터 (1세트 3장)', price: 40000},
-  {name: '증명/프로필 사진 보정&인화', price: 15000}];
+  {name: '증명/프로필 사진 보정&인화', price: 15000, add: {idphoto: 1}, note: '1개당 사진 1장을 더 골라요'}];
+const F4 = MENU.find(m => m.add && m.add.f4);
 const ACCOUNT = {bank: '카카오뱅크', number: '3333-03-3090322', holder: '김승준'};
 const won = n => n.toLocaleString('ko-KR') + '원';
-const addQ = () => { const a = S.add || {}, r = {s: 0, f4: 0}; MENU.forEach(m => { const q = a[m.name] || 0; if (m.add) { r.s += (m.add.s || 0) * q; r.f4 += (m.add.f4 || 0) * q; } }); return r; };
+const addQ = () => { const r = {s: 0, f4: 0, print: 0, idphoto: 0}; MENU.forEach(m => { const q = (S.add || {})[m.name] || 0; for (const k in m.add) r[k] += m.add[k] * q; }); return r; };
 const extras = () => MENU.filter(m => (S.add || {})[m.name] > 0).map(m => ({name: m.name, qty: S.add[m.name], price: m.price, sum: m.price * S.add[m.name]}));
 const amount = () => extras().reduce((a, e) => a + e.sum, 0);
-const total = () => { const a = addQ(); return S.need.s + S.need.f4 * 4 + S.need.f9 * 9 + a.s + a.f4 * 4; };
+const total = () => layout().reduce((a, l) => a + l.n, 0);
 
 /* ============ API (Apps Script / fetch / 데모) ============ */
 const gs = () => window.google && google.script && google.script.run;
@@ -498,29 +501,30 @@ function finalDone(champ) {
   S.ranking = [champ, ...S.champs.filter(i => i !== champ).sort((a, b) => (out[b] || 0) - (out[a] || 0))].filter(i => i && !passed.includes(i));
   fillSlots(); toast('<em>Best cut</em>본선 완료'); go('pick');
 }
-// 낱장(기본 보정·인화) 칸만 순위대로 미리 채움. 프레임 칸은 고객이 직접 채움
+// 보정 칸만 순위대로 미리 채움. 프레임 칸은 고객이 직접 채움
 function fillSlots() {
   const pool = [...S.ranking, ...S.keep.filter(k => !S.ranking.includes(k))]; let k = 0;
   S.slots = Array.from({length: total()}, () => null);
-  layout().filter(l => l.type === 'f1').forEach(l => { for (let j = 0; j < l.n; j++) S.slots[l.from + j] = pool[k++] || null; });
+  layout().filter(l => ['s', 'retouch', 'review', 'xs'].includes(l.k)).forEach(l => { for (let j = 0; j < l.n; j++) S.slots[l.from + j] = pool[k++] || null; });
 }
 // 수량이 바뀌어도 이미 넣은 사진은 같은 용도의 칸에 그대로 둠
 function resize(change) {
-  const keyed = () => { const c = {}; return layout().map(l => { const b = l.type + (l.extra ? 'x' : ''); c[b] = (c[b] || 0) + 1; return {...l, k: b + c[b]}; }); };
-  const old = {}; keyed().forEach(l => old[l.k] = S.slots.slice(l.from, l.from + l.n));
+  const old = {}; layout().forEach(l => old[l.k] = S.slots.slice(l.from, l.from + l.n));
   change();
   const next = Array.from({length: total()}, () => null);
-  keyed().forEach(l => { const kept = (old[l.k] || []); const v = l.type === 'f1' && kept.length > l.n ? kept.filter(Boolean) : kept; for (let j = 0; j < l.n; j++) next[l.from + j] = v[j] || null; });
+  layout().forEach(l => { const kept = (old[l.k] || []); const v = l.type === 'f1' && kept.length > l.n ? kept.filter(Boolean) : kept; for (let j = 0; j < l.n; j++) next[l.from + j] = v[j] || null; });
   S.slots = next; save();
 }
-function layout() { // 슬롯 구성
-  const L = []; let i = 0;
-  if (S.need.s) L.push({type: 'f1', title: '기본 보정·인화 ' + S.need.s + '장', short: '보정·인화', from: i, n: S.need.s}), i += S.need.s;
-  for (let f = 0; f < S.need.f4; f++) L.push({type: 'f4', short: '4컷' + (S.need.f4 > 1 ? ' ' + (f + 1) : ''), title: '4컷 프레임' + (S.need.f4 > 1 ? ' ' + (f + 1) : ''), from: i, n: 4}), i += 4;
-  for (let f = 0; f < S.need.f9; f++) L.push({type: 'f9', short: '9컷' + (S.need.f9 > 1 ? ' ' + (f + 1) : ''), title: '9컷 프레임' + (S.need.f9 > 1 ? ' ' + (f + 1) : ''), from: i, n: 9}), i += 9;
-  const a = addQ();
-  if (a.s) L.push({type: 'f1', short: '추가 보정', title: '추가 보정 ' + a.s + '장', from: i, n: a.s, extra: true}), i += a.s;
-  for (let f = 0; f < a.f4; f++) L.push({type: 'f4', short: '추가 4컷' + (a.f4 > 1 ? ' ' + (f + 1) : ''), title: '추가 4컷 프레임' + (a.f4 > 1 ? ' ' + (f + 1) : ''), from: i, n: 4, extra: true}), i += 4;
+// 고를 칸 구성. 구매 내역(S.buy)을 불러왔으면 산 만큼, 아니면 고객이 직접 정한 수량(S.need). 추가 구매(extra)는 뒤에 붙음
+function layout() {
+  const L = []; let i = 0; const B = S.buy && S.buy.need, a = addQ();
+  const photos = (k, n, name, extra) => { if (n) L.push({k, type: 'f1', short: name, title: name + ' ' + n + '장', from: i, n, extra}), i += n; };
+  const frames = (k, n, size, extra) => { for (let f = 0; f < n; f++) { const no = n > 1 ? ' ' + (f + 1) : '', x = extra ? '추가 ' : ''; L.push({k: k + f, type: 'f' + size, short: x + size + '컷' + no, title: x + size + '컷 프레임' + no, from: i, n: size, extra}); i += size; } };
+  if (B) {
+    photos('s', B.pkg, '패키지 보정·인화'); photos('retouch', B.retouch, '보정 추가'); photos('review', B.review, '리뷰 무료 보정');
+    photos('print', B.print, '인화 추가'); photos('idphoto', B.idphoto, '증명/프로필'); frames('f4', B.f4, 4); frames('f9', B.f9, 9);
+  } else { photos('s', S.need.s, '기본 보정·인화'); frames('f4', S.need.f4, 4); frames('f9', S.need.f9, 9); }
+  photos('xs', a.s, '추가 보정', true); photos('xprint', a.print, '추가 인화', true); photos('xid', a.idphoto, '추가 증명/프로필', true); frames('xf4', a.f4, 4, true);
   return L;
 }
 const layoutText = () => layout().map(l => l.title).join(' + ');
@@ -694,12 +698,12 @@ function useSheet(id) {
   layer.innerHTML = `<div class="modal"><div class="box" role="dialog" aria-label="쓸 곳 고르기"><div class="sheet">${imgTag(P[id], 300)}<div><h3>어디에 쓸까요?</h3><p class="small mut">같은 사진을 여러 곳에 함께 써도 괜찮아요.</p></div></div>
     <div class="ulist">${L.map((l, i) => { const v = segIds(l), on = v.includes(id), c = v.filter(Boolean).length, full = !on && c >= l.n;
       return `<button data-u="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}"${full ? ' disabled' : ''}><i class="cb">${ic.check}</i><span>${esc(l.title)}</span><span class="q">${full ? '가득 참' : c + ' / ' + l.n}</span></button>`; }).join('')}
-      ${S.need.f4 ? '' : '<button data-new="f4"><i class="cb"></i><span>4컷 프레임에 쓰기</span><span class="q">새로 만들기</span></button>'}</div>
-    <p class="small mut">가득 찼다면 아래 칸에서 사진을 빼거나 수량을 늘려주세요.</p>
+      ${S.buy ? `<button data-new="x"><i class="cb"></i><span>4컷 프레임 추가 구매해서 쓰기</span><span class="q">+${won(F4.price)}</span></button>` : S.need.f4 ? '' : '<button data-new="n"><i class="cb"></i><span>4컷 프레임에 쓰기</span><span class="q">새로 만들기</span></button>'}</div>
+    <p class="small mut">가득 찼다면 아래 칸에서 사진을 빼거나 ${S.buy ? '추가 구매로 칸을' : '수량을'} 늘려주세요.</p>
     <button class="pri" style="width:100%;margin-top:8px" id="uc">완료</button></div></div>`;
   const put = l => { const at = segIds(l).indexOf(id); if (at >= 0) S.slots[l.from + at] = null; else { const e = segIds(l).indexOf(null); if (e >= 0) S.slots[l.from + e] = id; } save(); repick(); useSheet(id); };
   layer.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', () => put(L[+b.dataset.u])));
-  layer.querySelector('[data-new]')?.addEventListener('click', () => { resize(() => { S.need.f4 = 1; }); put(layout().find(l => l.type === 'f4' && !l.extra)); });
+  layer.querySelector('[data-new]')?.addEventListener('click', e => { const x = e.currentTarget.dataset.new === 'x'; resize(() => { if (x) S.add = {...S.add, [F4.name]: Math.min(20, ((S.add || {})[F4.name] || 0) + 1)}; else S.need.f4 = 1; }); put(layout().filter(l => l.type === 'f4' && !!l.extra === x).pop()); });
   $('#uc').addEventListener('click', () => layer.innerHTML = '');
 }
 // 빈 칸 → 넣을 사진 고르기. 그 용도의 칸이 다 찰 때까지 이어서 고름
@@ -732,6 +736,12 @@ views.pick = () => {
     <div class="step"><button data-k="${k}" data-d="-1" aria-label="${title} 줄이기"${S.need[k] ? '' : ' disabled'}>−</button><b>${S.need[k]}</b><button data-k="${k}" data-d="1" aria-label="${title} 늘리기"${S.need[k] >= max ? ' disabled' : ''}>+</button></div></div>
     ${L.filter(l => !l.extra && l.type === {s: 'f1', f4: 'f4', f9: 'f9'}[k]).map(frame).join('')}</div>`;
   const ex = L.filter(l => l.extra);
+  const buyHtml = L => { const own = L.filter(l => !l.extra), n = own.reduce((a, l) => a + l.n, 0);
+    return `<section class="sec"><div class="brand">Purchased · 구매 내역</div><h3>${n ? `구매하신 구성으로 <b style="color:var(--cobalt)">${n}장</b>을 고를 수 있어요` : '예약에 포함된 보정·인화가 없어요'}</h3>
+      <ul class="buy">${S.buy.items.map(x => `<li><span>${esc(x.name)}${x.from === 'order' ? ' <span class="chip">추가 구매</span>' : ''}</span><b>${x.qty}</b></li>`).join('')}</ul>
+      ${n ? '<p class="small mut">빈 칸을 누르면 사진을 넣고, 사진이 든 칸을 누르면 빠져요.</p>' : '<p class="small mut">원본은 위에서 바로 다운로드하실 수 있어요. 보정이나 4컷 프레임을 원하시면 아래에서 추가해 주세요.</p>'}
+      ${S.buy.need.review ? '<p class="small mut">리뷰 무료 보정은 네이버 리뷰를 등록하시면 제공돼요.</p>' : ''}
+      <div class="slots" style="margin-top:12px">${own.map(frame).join('')}</div></section>`; };
   app.innerHTML = `<div class="wrap wide screen"><div class="stack">
     <div class="brand">Step 4 · 최종 선택</div><h2>고른 사진을 어디에 쓸까요?</h2>
     <p class="mut small">사진을 누르면 쓸 곳을 고를 수 있어요. 낱장으로 인화할 사진을 4컷 프레임에 <b>한 번 더 써도</b> 괜찮아요.</p>
@@ -742,14 +752,15 @@ views.pick = () => {
       <button class="hit" data-c="${esc(id)}" aria-label="이 사진을 쓸 곳 고르기"></button></div>`; }).join('') || '<p class="mut small" style="grid-column:1/-1">아직 사진이 없어요.</p>'}</div>
     <button class="ghost" id="dlonly">${ic.dl} 보정·인화 없이 다운로드만 하기</button>
     ${TIP}
-    <section class="sec"><div class="brand">Use · 쓸 곳</div><h3>구매하신 구성에 맞춰 정해주세요</h3>
+    ${S.buy ? buyHtml(L) : `<section class="sec"><div class="brand">Use · 쓸 곳</div><h3>구매하신 구성에 맞춰 정해주세요</h3>
+      ${ui.buyState === 'login' ? '<div class="panel small" style="margin:10px 0">마이페이지에 로그인하면 구매하신 내역이 자동으로 채워져요. 로그인한 뒤 예약 상세에서 <b>베스트 컷 월드컵</b> 버튼을 다시 눌러주세요. 지금까지 고른 사진은 그대로 남아요.<br><a class="lnk" href="/mypage" style="display:inline-block;padding:10px 0">마이페이지 로그인하기</a></div>' : ''}
       <p class="small mut">빈 칸을 누르면 사진을 넣고, 사진이 든 칸을 누르면 빠져요.</p>
       ${use('s', '기본 보정·인화', '사진 1장씩', 1, 20)}
       ${use('f4', '4컷 프레임', '1개 = 사진 4장', 2, 5)}
-      ${use('f9', '9컷 프레임', '1개 = 사진 9장', 3, 3)}
-      ${ex.length ? `<div class="slots" style="margin-top:12px">${ex.map(frame).join('')}</div>` : ''}</section>
+      ${use('f9', '9컷 프레임', '1개 = 사진 9장', 3, 3)}</section>`}
+    ${ex.length ? `<section class="sec"><div class="brand">Added · 추가 구매로 늘어난 칸</div><div class="slots" style="margin-top:10px">${ex.map(frame).join('')}</div></section>` : ''}
     ${menuHtml()}
-    <div class="sticky row"><button class="ghost" id="re">다시 하기</button><button class="pri grow" id="done"${N && filled === N ? '' : ' disabled'}>${!N ? '쓸 곳을 정해주세요' : filled === N ? N + '장 셀렉 완료' : '빈 칸 ' + (N - filled) + '개를 채워주세요'}</button></div>
+    <div class="sticky row"><button class="ghost" id="re">다시 하기</button><button class="pri grow" id="done"${filled ? '' : ' disabled'}>${!N ? (S.buy ? '추가 구매 선택' : '쓸 곳을 정해주세요') : filled === N ? N + '장 셀렉 완료' : filled ? filled + ' / ' + N + '장 · 다음' : '사진을 넣어주세요'}</button></div>
   </div></div>`;
   $('.pcands').scrollTop = oldTop;
   app.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.slot; if (S.slots[i]) { S.slots[i] = null; save(); repick(); } else slotSheet(i); }));
@@ -758,7 +769,8 @@ views.pick = () => {
   app.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; resize(() => { S.need[k] = Math.max(0, S.need[k] + +b.dataset.d); }); repick(); }));
   $('#dlonly').addEventListener('click', () => { S.dlAll = true; go('download'); });
   $('#re').addEventListener('click', () => confirmBox('처음부터 다시 할까요?', '그룹 묶음은 그대로 두고, 월드컵을 다시 시작해요.', '다시 하기', () => { S.champs = []; S.keep = []; S.fin = null; S.ranking = []; S.slots = []; S.hist = []; S.pre = null; go('groups'); }));
-  $('#done').addEventListener('click', () => { S.dlAll = false; go('done'); });
+  $('#done').addEventListener('click', () => { const ok = () => { S.dlAll = false; go('done'); };
+    if (filled === N) ok(); else confirmBox('빈 칸이 ' + (N - filled) + '개 남았어요', '채우지 않은 칸이 있어도 진행할 수 있어요. 나중에 이 화면으로 돌아와 채워도 돼요.', '이대로 진행', ok); });
   bindMenu(repick);
 };
 function payHtml() {
@@ -774,7 +786,7 @@ function payHtml() {
 function menuHtml() {
   const a = S.add || {};
   return `<section class="menu" aria-label="추가 구매"><div class="brand">Add-on · 추가 구매</div><h3>더 고르고 싶으신가요?</h3>
-    <p class="small mut">보정 추가나 4컷 프레임을 담으면 위 '쓸 곳'에 칸이 바로 늘어나요.</p>
+    <p class="small mut">담으시면 위에 고를 칸이 바로 늘어나요.</p>
     ${MENU.map((m, i) => `<div class="mrow${m.add ? ' main' : ''}"><div class="grow"><b>${esc(m.name)}</b><div class="small mut">${won(m.price)}${m.note ? ' · ' + esc(m.note) : ''}</div></div>
       <div class="step"><button type="button" data-m="${i}" data-d="-1" aria-label="${esc(m.name)} 빼기"${a[m.name] ? '' : ' disabled'}>−</button><b>${a[m.name] || 0}</b><button type="button" data-m="${i}" data-d="1" aria-label="${esc(m.name)} 담기">+</button></div></div>`).join('')}
     ${payHtml()}</section>`;
@@ -788,13 +800,14 @@ function bindPay() {
 }
 
 const useName = i => { const l = layout().find(x => i >= x.from && i < x.from + x.n); return l ? l.short : ''; };
-const usedHtml = () => `<div class="cands">${S.slots.map((id, i) => `<div class="cand">${imgTag(P[id], 300)}<span class="badge">${i + 1}</span><span class="uses"><i>${esc(useName(i))}</i></span></div>`).join('')}</div>`;
+const picked = () => S.slots.map((id, i) => ({id, i})).filter(x => x.id); // 채운 칸만
+const usedHtml = () => `<div class="cands">${picked().map(({id, i}, n) => `<div class="cand">${imgTag(P[id], 300)}<span class="badge">${n + 1}</span><span class="uses"><i>${esc(useName(i))}</i></span></div>`).join('')}</div>`;
 // 다운로드 목록: 같은 사진은 한 번만
 const dlIds = () => S.dlAll ? (S.ranking.length ? S.ranking : S.keep) : [...new Set(S.slots.filter(Boolean))];
 
 views.done = () => {
   app.innerHTML = `<div class="wrap screen"><div class="stack">
-    <div class="brand">Selected</div><p class="display">${total()} <em>cuts</em></p><h1>베스트 컷 셀렉 완료</h1>
+    <div class="brand">Selected</div><p class="display">${picked().length} <em>cuts</em></p><h1>베스트 컷 셀렉 완료</h1>
     ${usedHtml()}
     <p class="mut small">${esc(layoutText())}</p>
     <button class="pri" id="req">전문가에게 보정·인화 요청하기</button>
@@ -857,7 +870,7 @@ views.request = () => {
     if (!F.ok) return er.textContent = '안내 확인에 체크해 주세요.';
     const btn = $('#send'); btn.disabled = true; btn.textContent = '보내는 중...'; er.textContent = '';
     const payload = {folder: S.folder, name: F.nm.trim(), phone: F.ph.trim(), service: F.sv, address: F.sv === '보정+인화' ? F.ad.trim() : '', memo: F.mm.trim(),
-      layout: layoutText(), count: total(), extras: extras(), amount: amount(), photos: S.slots.map((id, i) => ({no: i + 1, id, name: P[id].name + ' [' + useName(i) + ']'}))};
+      layout: layoutText(), count: picked().length, extras: extras(), amount: amount(), photos: picked().map(({id, i}, n) => ({no: n + 1, id, name: P[id].name + ' [' + useName(i) + ']'}))};
     try {
       if (demo) await new Promise(r => setTimeout(r, 600)); else { const r = await call('submitRequest', payload); if (!r || !r.ok) throw new Error(r && r.error || '전송 실패'); }
       S.sent = new Date().toLocaleString('ko-KR'); go('sent');
@@ -868,7 +881,7 @@ views.request = () => {
 views.sent = () => {
   app.innerHTML = `<div class="wrap screen" style="display:grid;align-content:center"><div class="stack">
     <div class="brand">Requested</div><p class="display">Thank <em>you</em></p><h1>요청을 받았어요</h1>
-    <p>${esc(S.form.nm)}님, 셀렉하신 ${total()}장으로 ${esc(S.form.sv)} 요청이 접수됐어요.${demo ? ' (데모라 실제로 전송되지는 않았어요)' : ''}</p>
+    <p>${esc(S.form.nm)}님, 셀렉하신 ${picked().length}장으로 ${esc(S.form.sv)} 요청이 접수됐어요.${demo ? ' (데모라 실제로 전송되지는 않았어요)' : ''}</p>
     <div class="notice"><ul>
       ${amount() ? `<li>추가 구매 ${won(amount())}은 <b>입금 확인 후</b> 보정 작업이 시작돼요. 입금 계좌: ${esc(ACCOUNT.bank)} ${esc(ACCOUNT.number)} ${esc(ACCOUNT.holder)}</li>` : ''}
       <li>보정·인화 상품 구매 여부를 확인한 뒤, 추가 비용이 있으면 따로 연락드릴게요.</li>
@@ -882,6 +895,16 @@ views.sent = () => {
 
 /* ============ 시작 ============ */
 $('#top .logo').innerHTML = LOGO;
+// 구매 내역: 마이페이지 로그인 상태에서만. ui.buyState = ok / login(로그인 필요) / none(일치하는 예약 없음·오류)
+async function loadBuy(f) {
+  if (!API_URL || gs()) return;
+  let d = null, st = 0;
+  try { const r = await fetch(API_URL + '/purchase?folder=' + encodeURIComponent(f), {credentials: 'same-origin'}); st = r.status; d = await r.json(); } catch (e) {}
+  if (S.folder !== f) return;
+  if (d && d.ok) { ui.buyState = 'ok'; const nb = {items: d.items, need: d.need}; if (JSON.stringify(nb) !== JSON.stringify(S.buy)) resize(() => { S.buy = nb; }); }
+  else ui.buyState = S.buy ? 'ok' : st === 401 ? 'login' : 'none';
+  if (S.step === 'pick' && !layer.innerHTML) repick();
+}
 async function loadFolder(f, url) {
   const saved = load(f);
   if (saved && saved.step === 'match') saved.step = 'groups'; // 이전 방식의 진행 기록
@@ -894,8 +917,8 @@ async function loadFolder(f, url) {
     P = {}; r.files.forEach(p => P[p.id] = p);
     const ids = r.files.map(p => p.id);
     if (saved && saved.ids.length === ids.length && saved.ids.every(id => P[id])) { /* 이어하기 */ }
-    else { S = {...blank(), folder: f, folderUrl: url || '', need: S.need, ids}; }
-    save(); render();
+    else { S = {...blank(), folder: f, folderUrl: url || '', need: S.need, ids, buy: S.buy}; }
+    save(); render(); loadBuy(f);
   } catch (e) {
     S = {...blank(), folder: '', folderUrl: url || ''}; views.intro();
     const er = $('#err'); if (er) er.textContent = e.message === 'NO_BACKEND' ? '이 화면에서는 실제 폴더를 열 수 없어요. 데모로 체험해 주세요.' : '사진을 불러오지 못했어요: ' + (e.message || e);
